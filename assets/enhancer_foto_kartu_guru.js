@@ -1,46 +1,36 @@
 // ... existing code ...
-    grid.innerHTML = filtered.map(function (g, idx) {
-      var photoHtml = isSafeUrl(g.foto_url)
-        ? '<img src="' + esc(g.foto_url) + '" alt="' + esc(g.nama) + '">'
-        : '<div class="gid-photo-initials">' + esc(getInitials(g.nama)) + '</div>';
-      var jadwalLabel = g.jadwal_nama || g.nama_jadwal || 'Reguler Pagi';
-      var footerRight = showBarcode
-        ? '<div class="gid-barcode-wrap">' + buildCode39Svg(g.nip) + '<div class="gid-barcode-text">' + esc(g.nip) + '</div></div>'
-        : '<div style="font-size:6.8px; color:#475569; font-weight:700;">Th. Ajaran ' + esc(tahunAjaran) + '</div>';
+  async function loadGuruList(force) {
+    if (guruCache.length && !force) return guruCache;
+    var sb = getSB();
+    if (!sb) return [];
+    try {
+      // Utamakan RPC agar jadwal_nama efektif dari server ikut terbawa
+      var rpcRes = await sb.rpc('rpc_get_guru_kartu');
+      if (!rpcRes.error && rpcRes.data) {
+        var payload = rpcRes.data;
+        if (typeof payload === 'string') {
+          try { payload = JSON.parse(payload); } catch (e) {}
+        }
+        var rows = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.data) ? payload.data : null);
+        if (rows) {
+          guruCache = rows;
+          populateJabatanFilter();
+          return guruCache;
+        }
+      }
 
-      return '' +
-        '<article class="guru-id-card theme-' + esc(tema) + '">' +
-          '<div class="gid-head">' +
-            '<div class="gid-logo">' + logoHtml + '</div>' +
-            '<div class="gid-head-text">' +
-              '<div class="gid-doc-title">KARTU GURU &amp; PRESENSI</div>' +
-              '<div class="gid-school">' + esc(schoolName) + '</div>' +
-              '<div class="gid-addr">Tahun Ajaran ' + esc(tahunAjaran) + (schoolAddr ? ' • ' + esc(schoolAddr) : '') + '</div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="gid-body">' +
-            '<div class="gid-photo-box">' + photoHtml + '</div>' +
-            '<div class="gid-info">' +
-              '<div class="gid-name">' + esc(g.nama) + '</div>' +
-              '<span class="gid-role-tag">' + esc(g.jabatan || 'Guru') + '</span>' +
-              '<div class="gid-meta-row"><span class="gid-meta-lbl">NIP</span><span class="gid-meta-val">: ' + esc(g.nip) + '</span></div>' +
-              '<div class="gid-meta-row"><span class="gid-meta-lbl">Jadwal</span><span class="gid-meta-val">: ' + esc(jadwalLabel) + '</span></div>' +
-            '</div>' +
-            '<div class="gid-qr-col">' +
-              '<div class="gid-qr-box" id="gid-qr-' + idx + '" data-qr-val="' + esc(g.nip) + '"></div>' +
-              '<div class="gid-qr-caption">' + esc(g.nip) + '</div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="gid-foot">' +
-            '<div class="gid-foot-note">Scan saat masuk &amp; pulang sekolah</div>' +
-            footerRight +
-          '</div>' +
-        '</article>';
-    }).join('');
-
-    var qrNodes = grid.querySelectorAll('.gid-qr-box');
-    for (var i = 0; i < qrNodes.length; i++) renderQrInto(qrNodes[i], qrNodes[i].getAttribute('data-qr-val'));
-  };
+      var res = await sb
+        .from('guru')
+        .select('id, nip, nama, jabatan, foto_url, jadwal_id')
+        .order('nama', { ascending: true });
+      if (!res.error && Array.isArray(res.data)) {
+        guruCache = res.data;
+        populateJabatanFilter();
+        return guruCache;
+      }
+    } catch (e) {}
+    return guruCache;
+  }
 // ... existing code ...
   function populateJadwalSelectForKelas(selectedId) {
     var sel = document.getElementById('inKelasJadwal');
@@ -57,6 +47,20 @@
     }
     sel.innerHTML = html;
     if (selectedId !== undefined && selectedId !== null) sel.value = String(selectedId);
+
+    // Muat ulang daftar master jadwal langsung dari Supabase jika select sumber masih kosong
+    var sb = getSB();
+    if (sb && sel.options.length <= 1) {
+      sb.from('jadwal').select('id, nama_jadwal').order('id', { ascending: true }).then(function (r) {
+        if (r && !r.error && Array.isArray(r.data) && r.data.length) {
+          var nextHtml = '<option value="">Default / Belum Diatur</option>' + r.data.map(function (j) {
+            return '<option value="' + esc(j.id) + '">' + esc(j.nama_jadwal) + '</option>';
+          }).join('');
+          sel.innerHTML = nextHtml;
+          if (selectedId !== undefined && selectedId !== null) sel.value = String(selectedId);
+        }
+      });
+    }
   }
 
   window.openModalKelas = function (kelasData) {
@@ -75,26 +79,49 @@
     populateJadwalSelectForKelas(kelasData && (kelasData.jadwal_id || ''));
 
     modal.classList.add('show');
+    modal.style.display = 'flex';
   };
 
-  window.editKelasJadwal = function (namaKelas) {
+  window.editKelasJadwal = async function (namaKelas) {
     var tbody = document.getElementById('tbodyKelasJadwal');
     var jadwalId = '';
     var wali = '';
+    var nipWali = '';
+
     if (tbody) {
       var rows = tbody.querySelectorAll('tr');
       for (var i = 0; i < rows.length; i++) {
-        var rowText = rows[i].textContent || '';
-        if (rowText.indexOf(namaKelas) !== -1) {
+        var cells = rows[i].querySelectorAll('td');
+        var firstText = cells.length ? (cells[0].textContent || '').trim() : '';
+        if (firstText === namaKelas || (rows[i].textContent || '').indexOf(namaKelas) !== -1) {
           var sel = rows[i].querySelector('select');
-          var inp = rows[i].querySelector('input[type="text"]');
+          var textInputs = rows[i].querySelectorAll('input[type="text"]');
           if (sel) jadwalId = sel.value;
-          if (inp) wali = inp.value;
+          if (textInputs.length) wali = textInputs[0].value;
+          if (textInputs.length > 1) nipWali = textInputs[1].value;
           break;
         }
       }
     }
-    window.openModalKelas({ nama: namaKelas, jadwal_id: jadwalId, wali_kelas: wali });
+
+    var sb = getSB();
+    if (sb && namaKelas) {
+      try {
+        var kj = await sb.from('kelas_jadwal').select('kelas, jadwal_id, wali_kelas, nip_wali').eq('kelas', namaKelas).maybeSingle();
+        if (!kj.error && kj.data) {
+          jadwalId = kj.data.jadwal_id || jadwalId;
+          wali = kj.data.wali_kelas || wali;
+          nipWali = kj.data.nip_wali || nipWali;
+        }
+      } catch (e) {}
+    }
+
+    window.openModalKelas({
+      kelas: namaKelas,
+      jadwal_id: jadwalId,
+      wali_kelas: wali,
+      nip_wali: nipWali
+    });
   };
 
   function bindKelasForm() {
@@ -106,7 +133,8 @@
       e.preventDefault();
       var oldName = String(document.getElementById('kelasEditOldName').value || '').trim();
       var newName = String(document.getElementById('inKelasNama').value || '').trim();
-      var jadwalId = String(document.getElementById('inKelasJadwal').value || '').trim() || null;
+      var jadwalRaw = String(document.getElementById('inKelasJadwal').value || '').trim();
+      var jadwalId = jadwalRaw ? Number(jadwalRaw) : null;
       var wali = String(document.getElementById('inKelasWali').value || '').trim();
       var nipWali = String(document.getElementById('inKelasNipWali').value || '').trim();
       if (!newName) return;
@@ -114,20 +142,30 @@
       var sb = getSB();
       try {
         if (sb) {
-          if (oldName && oldName !== newName) {
-            await sb.from('siswa').update({ kelas: newName }).eq('kelas', oldName);
-          }
-          var payload = { nama: newName, jadwal_id: jadwalId, wali_kelas: wali };
-          if (nipWali) payload.nip_wali = nipWali;
-          var res = await sb.from('kelas_jadwal').upsert(payload, { onConflict: 'nama' });
-          if (res.error) {
-            // Fallback ke tabel kelas bila nama tabel berbeda
-            await sb.from('kelas').upsert({ nama: newName, jadwal_id: jadwalId, wali_kelas: wali }, { onConflict: 'nama' });
+          var rpcRes = await sb.rpc('rpc_upsert_kelas_jadwal', {
+            p_old_kelas: oldName,
+            p_new_kelas: newName,
+            p_jadwal_id: jadwalId,
+            p_wali_kelas: wali,
+            p_nip_wali: nipWali
+          });
+          if (rpcRes.error) {
+            if (oldName && oldName !== newName) {
+              await sb.from('siswa').update({ kelas: newName }).eq('kelas', oldName);
+              await sb.from('kelas_jadwal').delete().eq('kelas', oldName);
+            }
+            var payload = { kelas: newName, jadwal_id: jadwalId, wali_kelas: wali, nip_wali: nipWali };
+            var upRes = await sb.from('kelas_jadwal').upsert(payload, { onConflict: 'kelas' });
+            if (upRes.error) throw upRes.error;
           }
         }
-        showToast('Data kelas "' + newName + '" tersimpan.', 'success');
+        showToast('Kelas "' + newName + '" berhasil disimpan.', 'success');
+        var modal = document.getElementById('modalKelas');
         if (typeof window.closeModal === 'function') window.closeModal('modalKelas');
-        else document.getElementById('modalKelas').classList.remove('show');
+        if (modal) {
+          modal.classList.remove('show');
+          modal.style.display = 'none';
+        }
         if (typeof window.loadJadwal === 'function') window.loadJadwal();
         if (typeof window.loadMasterJadwal === 'function') window.loadMasterJadwal();
       } catch (err) {
@@ -144,13 +182,17 @@
       var tr = rows[i];
       if (tr.getAttribute('data-kelas-enhanced')) continue;
       var cells = tr.querySelectorAll('td');
-      if (cells.length < 4) continue;
+      if (cells.length < 2) continue;
       var namaKelas = (cells[0].textContent || '').trim();
       if (!namaKelas) continue;
       var lastCell = cells[cells.length - 1];
+      if (lastCell.querySelector('.btn-edit-kelas-row')) {
+        tr.setAttribute('data-kelas-enhanced', '1');
+        continue;
+      }
       var editBtn = document.createElement('button');
       editBtn.type = 'button';
-      editBtn.className = 'btn btn-outline btn-sm';
+      editBtn.className = 'btn btn-outline btn-sm btn-edit-kelas-row';
       editBtn.textContent = '✏️ Edit';
       editBtn.style.marginLeft = '6px';
       editBtn.onclick = (function (k) {
@@ -160,11 +202,42 @@
       tr.setAttribute('data-kelas-enhanced', '1');
     }
   }
-
-  window.addEventListener('afterprint', function () { document.body.classList.remove('printing-kartu-guru'); });
 // ... existing code ...
-  function boot() { wrapNavigate(); bindUploadInputs(); initObservers(); hookScanBarcodeGuru(); bindKelasForm(); enhanceKelasJadwalTable(); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
-  window.addEventListener('load', boot);
-})();
+  function initObservers() {
+    var nav = document.getElementById('sidebarNav');
+    if (nav && !sidebarObserver) {
+      injectSidebarKartuGuru();
+      sidebarObserver = new MutationObserver(function () {
+        injectSidebarKartuGuru();
+      });
+      sidebarObserver.observe(nav, { childList: true });
+    }
+
+    var tbody = document.getElementById('tbodyAdminGuru');
+    if (tbody && !tableObserver) {
+      enhanceAdminGuruTable();
+      tableObserver = new MutationObserver(function () {
+        if (!isEnhancingTable) enhanceAdminGuruTable();
+      });
+      tableObserver.observe(tbody, { childList: true });
+    }
+
+    var tbodyKelas = document.getElementById('tbodyKelasJadwal');
+    if (tbodyKelas && !tbodyKelas.__kelasObserver) {
+      enhanceKelasJadwalTable();
+      tbodyKelas.__kelasObserver = new MutationObserver(function () {
+        enhanceKelasJadwalTable();
+      });
+      tbodyKelas.__kelasObserver.observe(tbodyKelas, { childList: true });
+    }
+  }
+
+  function boot() {
+    wrapNavigate();
+    bindUploadInputs();
+    initObservers();
+    hookScanBarcodeGuru();
+    bindKelasForm();
+    enhanceKelasJadwalTable();
+  }
+// ... existing code ...
