@@ -495,13 +495,13 @@
       body.printing-kartu-guru .no-print,
       body.printing-kartu-guru #screen-setup,
       body.printing-kartu-guru #screen-login,
-      body.printing-kartu-guru .content > section:not(#view-kartu-guru) {
+      body.printing-kartu-guru .content > section:not(#view-kartu) {
         display: none !important;
       }
       body.printing-kartu-guru #appShell,
       body.printing-kartu-guru .main-wrap,
       body.printing-kartu-guru .content,
-      body.printing-kartu-guru #view-kartu-guru {
+      body.printing-kartu-guru #view-kartu {
         display: block !important;
         margin: 0 !important;
         padding: 0 !important;
@@ -522,6 +522,57 @@
         aspect-ratio: auto !important;
         box-shadow: none !important;
       }
+    }
+
+    /* Switcher & Toolbar Kartu Terpadu */
+    .kartu-toolbar-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kartu-toolbar-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .kartu-mode-switch {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--bg-subtle, #f1f5f9);
+      border: 1px solid var(--border, #e2e8f0);
+      gap: 4px;
+    }
+
+    .kartu-mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted, #475569);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .kartu-mode-btn.active {
+      background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 14px -6px rgba(5, 150, 105, 0.55);
+    }
+
+    .kartu-filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
     }
   </style>
   <script>
@@ -1143,9 +1194,25 @@
         </section>
 
         <section id="view-kartu" class="hidden">
-          <div class="card no-print" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
-            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-              <select id="kartuFilterKelas" class="form-control" style="width:auto;" onchange="renderKartuSiswa()"><option value="">Semua Kelas</option></select>
+          <div class="card kartu-toolbar-card no-print">
+            <div class="kartu-toolbar-top">
+              <div class="kartu-mode-switch" role="tablist" aria-label="Pilih Jenis Kartu Identitas">
+                <button type="button" id="btnModeKartuSiswa" class="kartu-mode-btn active" onclick="switchKartuMode('siswa')">
+                  🎓 Kartu Pelajar
+                </button>
+                <button type="button" id="btnModeKartuGuru" class="kartu-mode-btn" onclick="switchKartuMode('guru')">
+                  👩‍🏫 Kartu Guru
+                </button>
+              </div>
+
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" id="btnRefreshKartu" class="btn btn-outline hidden" onclick="refreshKartuGuru()">🔄 Muat Ulang</button>
+                <button type="button" id="btnCetakKartuAktif" class="btn btn-primary" onclick="cetakKartuAktif()">🖨️ Cetak Kartu (A4)</button>
+              </div>
+            </div>
+
+            <div id="kartuFilterSiswaGroup" class="kartu-filter-row">
+              <select id="kartuFilterKelas" class="form-control" style="width:auto; min-width:160px;" onchange="renderKartuSiswa()"><option value="">Semua Kelas</option></select>
               <select id="kartuTema" class="form-control" style="width:auto;" onchange="renderKartuSiswa()">
                 <option value="indigo">Tema: Indigo Modern</option>
                 <option value="blue">Tema: Biru Sekolah</option>
@@ -1157,16 +1224,10 @@
                 <option value="tidak">QR Code Saja</option>
               </select>
             </div>
-            <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Cetak Kartu Pelajar (A4)</button>
-          </div>
-          <div id="gridKartuSiswa" class="idcard-grid"></div>
-        </section>
 
-        <section id="view-kartu-guru" class="hidden">
-          <div class="card no-print" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
-            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; flex:1; min-width:240px;">
-              <input type="search" id="kartuGuruSearch" class="form-control" style="width:auto; min-width:180px;" placeholder="Cari nama / NIP guru..." oninput="renderKartuGuru()">
-              <select id="kartuGuruFilterJabatan" class="form-control" style="width:auto;" onchange="renderKartuGuru()"><option value="">Semua Jabatan</option></select>
+            <div id="kartuFilterGuruGroup" class="kartu-filter-row hidden">
+              <input type="search" id="kartuGuruSearch" class="form-control" style="width:auto; min-width:190px;" placeholder="Cari nama / NIP guru..." oninput="renderKartuGuru()">
+              <select id="kartuGuruFilterJabatan" class="form-control" style="width:auto; min-width:160px;" onchange="renderKartuGuru()"><option value="">Semua Jabatan</option></select>
               <select id="kartuGuruTema" class="form-control" style="width:auto;" onchange="renderKartuGuru()">
                 <option value="emerald">Tema: Hijau Emerald</option>
                 <option value="indigo">Tema: Indigo Modern</option>
@@ -1179,12 +1240,10 @@
                 <option value="tidak">QR Code Saja</option>
               </select>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-outline" onclick="refreshKartuGuru()">🔄 Muat Ulang</button>
-              <button type="button" class="btn btn-primary" onclick="cetakKartuGuru()">🖨️ Cetak Kartu Guru (A4)</button>
-            </div>
           </div>
-          <div id="gridKartuGuru" class="guru-card-grid"></div>
+
+          <div id="gridKartuSiswa" class="idcard-grid"></div>
+          <div id="gridKartuGuru" class="guru-card-grid hidden"></div>
         </section>
       </main>
     </div>
@@ -1311,5 +1370,87 @@
 
   <script src="assets/app.js"></script>
   <script src="assets/guru-enhancer.js"></script>
+  <script>
+    (function () {
+      var activeKartuMode = 'siswa';
+
+      window.switchKartuMode = function (mode) {
+        activeKartuMode = mode === 'guru' ? 'guru' : 'siswa';
+        var isGuru = activeKartuMode === 'guru';
+
+        var btnSiswa = document.getElementById('btnModeKartuSiswa');
+        var btnGuru = document.getElementById('btnModeKartuGuru');
+        if (btnSiswa) btnSiswa.classList.toggle('active', !isGuru);
+        if (btnGuru) btnGuru.classList.toggle('active', isGuru);
+
+        var filterSiswa = document.getElementById('kartuFilterSiswaGroup');
+        var filterGuru = document.getElementById('kartuFilterGuruGroup');
+        if (filterSiswa) filterSiswa.classList.toggle('hidden', isGuru);
+        if (filterGuru) filterGuru.classList.toggle('hidden', !isGuru);
+
+        var gridSiswa = document.getElementById('gridKartuSiswa');
+        var gridGuru = document.getElementById('gridKartuGuru');
+        if (gridSiswa) gridSiswa.classList.toggle('hidden', isGuru);
+        if (gridGuru) gridGuru.classList.toggle('hidden', !isGuru);
+
+        var btnRefresh = document.getElementById('btnRefreshKartu');
+        if (btnRefresh) btnRefresh.classList.toggle('hidden', !isGuru);
+
+        var btnCetak = document.getElementById('btnCetakKartuAktif');
+        if (btnCetak) {
+          btnCetak.textContent = isGuru ? '🖨️ Cetak Kartu Guru (A4)' : '🖨️ Cetak Kartu Pelajar (A4)';
+        }
+
+        if (isGuru && typeof window.renderKartuGuru === 'function') {
+          if (typeof window.refreshKartuGuru === 'function') {
+            window.renderKartuGuru();
+          }
+        } else if (!isGuru && typeof window.renderKartuSiswa === 'function') {
+          window.renderKartuSiswa();
+        }
+      };
+
+      window.cetakKartuAktif = function () {
+        if (activeKartuMode === 'guru' && typeof window.cetakKartuGuru === 'function') {
+          window.cetakKartuGuru();
+        } else {
+          document.body.classList.remove('printing-kartu-guru');
+          window.print();
+        }
+      };
+
+      // Sembunyikan item sidebar terpisah "Kartu Guru" agar menyatu di menu Kartu Pelajar
+      function mergeGuruNavItem() {
+        var nav = document.getElementById('sidebarNav');
+        if (!nav) return;
+        var extra = nav.querySelector('[data-view="kartu-guru"]');
+        if (extra && extra.parentNode) extra.parentNode.removeChild(extra);
+      }
+
+      var origNavigate = window.navigate;
+      if (typeof origNavigate === 'function') {
+        window.navigate = function (viewName) {
+          if (viewName === 'kartu-guru') {
+            var res = origNavigate.call(this, 'kartu');
+            setTimeout(function () { window.switchKartuMode('guru'); }, 60);
+            return res;
+          }
+          var out = origNavigate.apply(this, arguments);
+          if (viewName === 'kartu') {
+            setTimeout(function () { window.switchKartuMode(activeKartuMode || 'siswa'); }, 60);
+          }
+          return out;
+        };
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        mergeGuruNavItem();
+        var nav = document.getElementById('sidebarNav');
+        if (nav) {
+          new MutationObserver(mergeGuruNavItem).observe(nav, { childList: true });
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
