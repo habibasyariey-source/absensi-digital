@@ -7,4 +7,5 @@ window.APP_CONFIG = {
   SUPABASE_ANON_KEY: 'sb_publishable_tghZJHQRcLu1rQ87ePWcwg_0OGnb553',
   STORAGE_BUCKET: 'selfie-absensi',
   FOTO_BUCKET: 'foto-siswa'
+  FOTO_GURU_BUCKET: 'foto-guru'
 };
