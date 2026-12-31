@@ -530,6 +530,21 @@
         aspect-ratio: auto !important;
         box-shadow: none !important;
       }
+
+      /* Aturan cetak A4 untuk Kartu Pelajar saat tidak mencetak Kartu Guru */
+      body:not(.printing-kartu-guru) #gridKartuSiswa.idcard-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, 85.6mm) !important;
+        gap: 6mm 8mm !important;
+        justify-content: center !important;
+      }
+      body:not(.printing-kartu-guru) .idcard {
+        width: 85.6mm !important;
+        height: 53.98mm !important;
+        max-width: none !important;
+        aspect-ratio: auto !important;
+        box-shadow: none !important;
+      }
     }
 
     /* Samakan grid & proporsi Kartu Guru dengan Kartu Pelajar */
@@ -1605,6 +1620,10 @@
           window.print();
         }
       };
+
+      window.addEventListener('afterprint', function () {
+        document.body.classList.remove('printing-kartu-guru');
+      });
 
       // Sembunyikan item sidebar terpisah "Kartu Guru" agar menyatu di menu Kartu Pelajar
       function mergeGuruNavItem() {
