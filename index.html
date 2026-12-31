@@ -37,6 +37,147 @@
       min-width: 0;
     }
 
+    /* Perbaikan tata letak Panel Admin & tab tile agar rapi */
+    .admin-tile-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .admin-tile-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 18px 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border, #e2e8f0);
+      background: var(--bg-card, #ffffff);
+      color: var(--text-main, #0f172a);
+      font-weight: 700;
+      font-size: 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .admin-tile-btn.active {
+      color: #ffffff;
+      border-color: transparent;
+      background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+      box-shadow: 0 12px 24px -10px rgba(5, 150, 105, 0.55);
+    }
+
+    .admin-tile-sub {
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+
+    .admin-pane .form-group {
+      margin-bottom: 14px;
+    }
+
+    .admin-pane label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted, #475569);
+      margin-bottom: 5px;
+    }
+
+    .admin-pane .form-control,
+    .admin-pane input[type="text"],
+    .admin-pane input[type="password"],
+    .admin-pane input[type="url"],
+    .admin-pane input[type="number"],
+    .admin-pane select,
+    .admin-pane textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border, #cbd5e1);
+      background: var(--bg-card, #ffffff);
+      color: var(--text-main, #0f172a);
+    }
+
+    .admin-pane textarea {
+      min-height: 92px;
+      resize: vertical;
+      font-family: inherit;
+    }
+
+    .wa-toggle-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border, #e2e8f0);
+      background: var(--bg-subtle, #f8fafc);
+      margin-bottom: 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .wa-toggle-box input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .wa-token-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .wa-test-row {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr auto;
+      gap: 10px;
+      align-items: center;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border, #e2e8f0);
+    }
+
+    .admin-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .admin-settings-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .admin-wa-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .admin-tile-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .admin-settings-grid,
+      .admin-wa-grid,
+      .wa-test-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .main-wrap,
     .content {
       overflow-x: hidden;
@@ -779,51 +920,201 @@
 
         <section id="view-admin" class="hidden">
           <div class="admin-tile-tabs">
-            <button type="button" class="admin-tile-btn active" data-tile="pengaturan" onclick="bukaAdminTab('pengaturan', this)">Sekolah &amp; Kop</button>
-            <button type="button" class="admin-tile-btn" data-tile="wa" onclick="bukaAdminTab('wa', this)">WA Fonnte <span id="tileWaSub"></span></button>
-            <button type="button" class="admin-tile-btn" data-tile="siswa" onclick="bukaAdminTab('siswa', this)">Data Siswa (<span id="tabCountSiswa">0</span>)</button>
-            <button type="button" class="admin-tile-btn" data-tile="guru" onclick="bukaAdminTab('guru', this)">Data Guru (<span id="tabCountGuru">0</span>)</button>
+            <button type="button" class="admin-tile-btn active" data-tile="pengaturan" onclick="bukaAdminTab('pengaturan', this)">
+              <span>🏫 Sekolah &amp; Kop</span>
+              <span class="admin-tile-sub">Identitas, GPS &amp; Logo</span>
+            </button>
+            <button type="button" class="admin-tile-btn" data-tile="wa" onclick="bukaAdminTab('wa', this)">
+              <span>💬 WA Fonnte</span>
+              <span class="admin-tile-sub" id="tileWaSub">Status: Nonaktif</span>
+            </button>
+            <button type="button" class="admin-tile-btn" data-tile="siswa" onclick="bukaAdminTab('siswa', this)">
+              <span>🎓 Data Siswa</span>
+              <span class="admin-tile-sub"><span id="tabCountSiswa">0</span> Terdaftar</span>
+            </button>
+            <button type="button" class="admin-tile-btn" data-tile="guru" onclick="bukaAdminTab('guru', this)">
+              <span>👩‍🏫 Data Guru</span>
+              <span class="admin-tile-sub"><span id="tabCountGuru">0</span> Terdaftar</span>
+            </button>
           </div>
 
           <div id="admin-tab-pengaturan" class="admin-pane">
-            <div class="card">
-              <form id="formSetting">
-                <input type="text" id="setNama" class="form-control"><input type="text" id="setAlamat" class="form-control">
-                <input type="text" id="setTahunAjaran" class="form-control"><input type="text" id="setLat" class="form-control">
-                <input type="text" id="setLng" class="form-control"><button type="button" onclick="ambilGpsSekolah()">GPS</button>
-                <input type="number" id="setRadius" class="form-control"><select id="setZona" class="form-control"><option value="Asia/Jakarta">WIB</option></select>
-                <input type="text" id="setKepsek" class="form-control"><input type="text" id="setNipKepsek" class="form-control"><input type="text" id="setKotaTtd" class="form-control">
-                <button type="submit" class="btn btn-supa">Simpan</button>
-              </form>
-              <img id="previewLogoSekolah" class="hidden" alt=""><input type="file" id="inputLogoSekolah" accept="image/*"><button type="button" id="btnUploadLogo" onclick="uploadLogoSekolah()">Unggah Logo</button>
-              <form id="formGantiPass"><input type="password" id="inputPassBaru" class="form-control"><button type="submit">Ubah Password</button></form>
-              <button type="button" onclick="bukaModalSetup()">Koneksi Supabase</button>
+            <div class="admin-settings-grid">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">Identitas Sekolah, GPS &amp; Kop Laporan</div>
+                    <div class="card-subtitle">Digunakan pada laporan resmi, kartu, dan validasi lokasi</div>
+                  </div>
+                </div>
+                <form id="formSetting">
+                  <div class="form-group"><label for="setNama">Nama Sekolah</label><input type="text" id="setNama" class="form-control" required></div>
+                  <div class="grid-2">
+                    <div class="form-group"><label for="setAlamat">Alamat Sekolah</label><input type="text" id="setAlamat" class="form-control"></div>
+                    <div class="form-group"><label for="setTahunAjaran">Tahun Ajaran</label><input type="text" id="setTahunAjaran" class="form-control" placeholder="2026/2027"></div>
+                  </div>
+                  <div class="grid-2">
+                    <div class="form-group"><label for="setLat">Latitude</label><input type="text" id="setLat" class="form-control" required></div>
+                    <div class="form-group"><label for="setLng">Longitude</label><input type="text" id="setLng" class="form-control" required></div>
+                  </div>
+                  <div class="form-group">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="ambilGpsSekolah()">📍 Ambil Koordinat Lokasi Sekarang</button>
+                  </div>
+                  <div class="grid-2">
+                    <div class="form-group"><label for="setRadius">Radius GPS (Meter)</label><input type="number" id="setRadius" class="form-control" min="10" required></div>
+                    <div class="form-group">
+                      <label for="setZona">Zona Waktu</label>
+                      <select id="setZona" class="form-control">
+                        <option value="Asia/Jakarta">WIB (Asia/Jakarta)</option>
+                        <option value="Asia/Makassar">WITA (Asia/Makassar)</option>
+                        <option value="Asia/Jayapura">WIT (Asia/Jayapura)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="grid-2">
+                    <div class="form-group"><label for="setKepsek">Nama Kepala Sekolah</label><input type="text" id="setKepsek" class="form-control"></div>
+                    <div class="form-group"><label for="setNipKepsek">NIP Kepala Sekolah</label><input type="text" id="setNipKepsek" class="form-control"></div>
+                  </div>
+                  <div class="form-group"><label for="setKotaTtd">Kota Tanda Tangan</label><input type="text" id="setKotaTtd" class="form-control"></div>
+                  <button type="submit" class="btn btn-supa">💾 Simpan Pengaturan</button>
+                </form>
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap:16px;">
+                <div class="card">
+                  <div class="card-header"><div class="card-title">Logo Sekolah</div></div>
+                  <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                    <img id="previewLogoSekolah" class="hidden" alt="Logo Sekolah" style="width:60px; height:60px; object-fit:contain; border-radius:10px; border:1px solid var(--border); padding:4px; background:#fff;">
+                    <input type="file" id="inputLogoSekolah" accept="image/*" class="form-control">
+                  </div>
+                  <button type="button" id="btnUploadLogo" class="btn btn-primary btn-sm" onclick="uploadLogoSekolah()">⬆️ Unggah Logo</button>
+                </div>
+
+                <div class="card">
+                  <div class="card-header"><div class="card-title">Keamanan &amp; Koneksi</div></div>
+                  <form id="formGantiPass" style="margin-bottom:14px;">
+                    <div class="form-group">
+                      <label for="inputPassBaru">Password Baru Admin</label>
+                      <input type="password" id="inputPassBaru" class="form-control" minlength="6" placeholder="Minimal 6 karakter" required>
+                    </div>
+                    <button type="submit" class="btn btn-warning btn-sm">🔐 Ubah Password</button>
+                  </form>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="bukaModalSetup()">⚙️ Pengaturan Koneksi Supabase</button>
+                </div>
+              </div>
             </div>
           </div>
 
           <div id="admin-tab-wa" class="admin-pane hidden">
-            <div class="card">
-              <span id="badgeWaStatus"></span>
-              <form id="formWaSetting">
-                <input type="checkbox" id="waEnabled"><select id="waProvider" onchange="onWaProviderChange()"><option value="fonnte">Fonnte</option></select>
-                <select id="waSendRule"><option value="semua">Semua</option></select><input type="url" id="waApiUrl"><span id="waTokenHint"></span>
-                <input type="password" id="waApiToken"><button type="button" onclick="toggleWaTokenVisibility()">Lihat</button>
-                <textarea id="waTplMasuk"></textarea><textarea id="waTplPulang"></textarea><button type="submit" id="btnSaveWa">Simpan WA</button>
-              </form>
-              <form id="formTestWa"><input type="text" id="waTestPhone"><input type="text" id="waTestMsg"><button type="submit" id="btnTestWa">Uji</button></form>
-              <button type="button" onclick="loadWaLogs(true)">Muat Ulang</button>
-              <div class="table-responsive"><table><tbody id="tbodyWaLogs"></tbody></table></div>
+            <div class="admin-wa-grid">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">Pengaturan Notifikasi WA Fonnte</div>
+                    <div class="card-subtitle">Kirim otomatis ke orang tua saat siswa scan masuk/pulang</div>
+                  </div>
+                  <span id="badgeWaStatus" class="badge badge-warning">Nonaktif</span>
+                </div>
+
+                <form id="formWaSetting">
+                  <label class="wa-toggle-box" for="waEnabled">
+                    <input type="checkbox" id="waEnabled">
+                    <span>Aktifkan Notifikasi WA Real-Time ke Orang Tua</span>
+                  </label>
+
+                  <div class="grid-2">
+                    <div class="form-group">
+                      <label for="waProvider">Gateway</label>
+                      <select id="waProvider" class="form-control" onchange="onWaProviderChange()">
+                        <option value="fonnte">Fonnte</option>
+                        <option value="wablas">Wablas</option>
+                        <option value="starsender">Starsender</option>
+                        <option value="custom">Custom Webhook</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="waSendRule">Aturan Kirim</label>
+                      <select id="waSendRule" class="form-control">
+                        <option value="semua">Semua Scan</option>
+                        <option value="masuk_saja">Masuk Saja</option>
+                        <option value="terlambat_saja">Terlambat Saja</option>
+                        <option value="pulang_saja">Pulang Saja</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="waApiUrl">Endpoint URL</label>
+                    <input type="url" id="waApiUrl" class="form-control" placeholder="https://api.fonnte.com/send">
+                  </div>
+
+                  <div class="form-group">
+                    <label for="waApiToken">Token API <span id="waTokenHint" style="font-weight:500;"></span></label>
+                    <div class="wa-token-row">
+                      <input type="password" id="waApiToken" class="form-control" placeholder="Masukkan token device Fonnte">
+                      <button type="button" class="btn btn-outline btn-sm" onclick="toggleWaTokenVisibility()">Lihat</button>
+                    </div>
+                  </div>
+
+                  <div class="grid-2">
+                    <div class="form-group">
+                      <label for="waTplMasuk">Template Absen Masuk</label>
+                      <textarea id="waTplMasuk" class="form-control"></textarea>
+                    </div>
+                    <div class="form-group">
+                      <label for="waTplPulang">Template Absen Pulang</label>
+                      <textarea id="waTplPulang" class="form-control"></textarea>
+                    </div>
+                  </div>
+
+                  <button type="submit" id="btnSaveWa" class="btn btn-supa">💾 Simpan WA</button>
+                </form>
+
+                <form id="formTestWa" class="wa-test-row">
+                  <input type="text" id="waTestPhone" class="form-control" placeholder="No. WA uji coba (08...)" required>
+                  <input type="text" id="waTestMsg" class="form-control" placeholder="Pesan uji coba (opsional)">
+                  <button type="submit" id="btnTestWa" class="btn btn-primary">📲 Uji Kirim</button>
+                </form>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">Riwayat Pengiriman WA</div>
+                    <div class="card-subtitle">30 log terakhir dari server</div>
+                  </div>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="loadWaLogs(true)">🔄 Muat Ulang</button>
+                </div>
+                <div class="table-responsive">
+                  <table>
+                    <thead><tr><th>Waktu</th><th>Siswa</th><th>Tujuan</th><th>Mode</th><th>Status</th></tr></thead>
+                    <tbody id="tbodyWaLogs"></tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
 
           <div id="admin-tab-siswa" class="admin-pane hidden">
             <div class="card">
-              <span id="countAdminSiswa">0</span>
-              <button type="button" class="btn btn-supa" onclick="openModalSiswa()">Tambah Siswa</button>
-              <button type="button" class="btn btn-outline" onclick="openModal('modalImportCsv')">Impor CSV</button>
-              <button type="button" class="btn btn-primary" onclick="navigate('kartu')">Kartu Pelajar</button>
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Data Siswa (<span id="countAdminSiswa">0</span>)</div>
+                  <div class="card-subtitle">Kelola data siswa, foto, impor CSV, dan kartu pelajar</div>
+                </div>
+                <div class="admin-toolbar" style="margin-bottom:0;">
+                  <button type="button" class="btn btn-supa" onclick="openModalSiswa()">➕ Tambah Siswa</button>
+                  <button type="button" class="btn btn-outline" onclick="openModal('modalImportCsv')">📥 Impor CSV</button>
+                  <button type="button" class="btn btn-primary" onclick="navigate('kartu')">🪪 Kartu Pelajar</button>
+                </div>
+              </div>
               <input type="file" id="hiddenUploadFotoSiswa" accept="image/*" class="hidden">
-              <div class="table-responsive"><table><tbody id="tbodyAdminSiswa"></tbody></table></div>
+              <div class="table-responsive">
+                <table>
+                  <thead><tr><th>Foto</th><th>NISN &amp; Nama</th><th>Kelas</th><th>No. WA Ortu</th><th>Token</th><th>Aksi</th></tr></thead>
+                  <tbody id="tbodyAdminSiswa"></tbody>
+                </table>
+              </div>
             </div>
           </div>
 
