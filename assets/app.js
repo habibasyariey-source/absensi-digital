@@ -9,6 +9,7 @@
 
   var modeSiswa = 'masuk';
   var modeGuru = 'masuk';
+  var jenisKartuAktif = 'siswa';
   var html5Scanner = null;
   var jedaScan = false;
   var guruStream = null;
@@ -19,6 +20,7 @@
   var guruKameraLiveSiap = false;
   var guruFallbackImg = null;
   var uploadFotoTargetSiswaId = null;
+  var uploadFotoTargetGuruId = null;
 
   var cacheJadwal = [];
   var cacheKelasJadwal = {};
@@ -82,7 +84,7 @@
     setTimeout(dismiss, dur);
   };
 
-  // ==================== MODAL CONTROLS ====================
+  // ==================== MODAL & 3D INTERACTIVE EFFECTS ====================
   window.openModal = function (id) {
     var el = document.getElementById(id);
     if (el) el.classList.add('open');
@@ -101,6 +103,22 @@
     }
   });
 
+  function bind3DTilt(selector) {
+    document.querySelectorAll(selector).forEach(function (el) {
+      if (el.dataset.tiltBound) return;
+      el.dataset.tiltBound = '1';
+      el.addEventListener('mousemove', function (e) {
+        var r = el.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width - 0.5;
+        var y = (e.clientY - r.top) / r.height - 0.5;
+        el.style.transform = 'perspective(900px) rotateY(' + (x * 7).toFixed(2) + 'deg) rotateX(' + (-y * 7).toFixed(2) + 'deg) translateY(-4px)';
+      });
+      el.addEventListener('mouseleave', function () {
+        el.style.transform = '';
+      });
+    });
+  }
+
   // ==================== HELPERS ====================
   function esc(str) {
     return String(str == null ? '' : str)
@@ -115,7 +133,7 @@
   }
 
   function getTodayIsoDow() {
-    var d = new Date().getDay(); // 0=Sun..6=Sat
+    var d = new Date().getDay();
     return d === 0 ? '7' : String(d);
   }
 
@@ -398,9 +416,9 @@
     guru: 'Absensi GPS & Selfie Guru',
     'laporan-guru': 'Laporan Absensi Guru',
     'laporan-siswa': 'Laporan Absensi Siswa',
-    jadwal: 'Kelola Jadwal Kustom',
+    jadwal: 'Kelola Jadwal & Kelas',
     admin: 'Panel Administrator',
-    kartu: 'Cetak Kartu Pelajar Landscape'
+    kartu: 'Cetak Kartu Siswa & Guru'
   };
 
   function renderSidebar(activeView) {
@@ -416,7 +434,7 @@
 
     var role = CURRENT_USER.role;
     function navBtn(id, label) {
-      return '<button type="button" class="nav-item nav-item-btn ' + (activeView === id ? 'active' : '') + '" onclick="navigate(\'' + id + '\')">' + NAV_ICONS[id] + '<span>' + label + '</span></button>';
+      return '<button type="button" class="nav-item nav-item-btn nav-3d ' + (activeView === id ? 'active' : '') + '" onclick="navigate(\'' + id + '\')">' + NAV_ICONS[id] + '<span>' + label + '</span></button>';
     }
 
     var html = '<div class="nav-section-label">Menu Utama</div>';
@@ -430,9 +448,9 @@
 
     if (role === 'admin') {
       html += '<div class="nav-section-label">Administrasi</div>';
-      html += navBtn('jadwal', 'Jadwal Kustom');
+      html += navBtn('jadwal', 'Jadwal & Kelas');
       html += navBtn('admin', 'Panel Admin');
-      html += navBtn('kartu', 'Kartu Pelajar');
+      html += navBtn('kartu', 'Kartu Siswa & Guru');
     }
     document.getElementById('sidebarNav').innerHTML = html;
   }
@@ -450,8 +468,10 @@
       var lsn = document.getElementById('loginSchoolName');
       if (lsn) lsn.textContent = APP_SETTING.nama_sekolah;
       var lhm = document.getElementById('loginHeroMeta');
-      if (lhm) {
-        lhm.innerHTML = 'Tahun Ajaran: <strong>' + esc(APP_SETTING.tahun_ajaran || '2026/2027') + '</strong> &bull; Radius GPS: <strong>' + (APP_SETTING.radius_meter || 100) + 'm</strong>';
+      if (lhm) lhm.textContent = 'Portal Presensi Digital • TA ' + (APP_SETTING.tahun_ajaran || '2026/2027');
+      var llb = document.getElementById('loginLogoBox');
+      if (llb && APP_SETTING.logo_url) {
+        llb.innerHTML = '<img src="' + esc(APP_SETTING.logo_url) + '" alt="Logo" style="width:100%;height:100%;object-fit:cover;">';
       }
     }
     cacheJadwal = resJad.data || [];
@@ -459,7 +479,7 @@
     (resKJ.data || []).forEach(function (r) { cacheKelasJadwal[r.kelas] = r; });
   }
 
-  window.navigate = async function (viewName) {
+  window.navigate = async function (viewName, subOpt) {
     stopScannerSiswa();
     stopGuruSensors();
     toggleSidebar(false);
@@ -485,12 +505,19 @@
     shell.classList.remove('hidden');
     ['dashboard', 'siswa', 'guru', 'laporan-guru', 'laporan-siswa', 'jadwal', 'admin', 'kartu'].forEach(function (v) {
       var el = document.getElementById('view-' + v);
-      if (el) el.classList.add('hidden');
+      if (el) {
+        el.classList.add('hidden');
+        el.classList.remove('view-enter');
+      }
     });
 
     renderSidebar(viewName);
     var target = document.getElementById('view-' + viewName);
-    if (target) target.classList.remove('hidden');
+    if (target) {
+      target.classList.remove('hidden');
+      void target.offsetWidth;
+      target.classList.add('view-enter');
+    }
 
     if (viewName === 'dashboard') await loadDashboard();
     else if (viewName === 'siswa') await initViewSiswa();
@@ -499,7 +526,7 @@
     else if (viewName === 'laporan-siswa') await initViewLaporanSiswa();
     else if (viewName === 'jadwal') await initViewJadwal();
     else if (viewName === 'admin') await initViewAdmin();
-    else if (viewName === 'kartu') await initViewKartu();
+    else if (viewName === 'kartu') await initViewKartu(subOpt || 'siswa');
   };
 
   window.bukaModalSetup = function () {
@@ -536,8 +563,9 @@
 
     var role = CURRENT_USER.role;
     var actBtns = [];
-    if (role === 'admin' || role === 'piket') actBtns.push('<button type="button" class="btn btn-white" onclick="navigate(\'siswa\')">📷 Scan Siswa</button>');
-    if (role === 'admin' || role === 'guru') actBtns.push('<button type="button" class="btn btn-glass" onclick="navigate(\'guru\')">📍 Absen Guru</button>');
+    if (role === 'admin' || role === 'piket') actBtns.push('<button type="button" class="btn btn-white btn-3d" onclick="navigate(\'siswa\')">📷 Scan Siswa</button>');
+    if (role === 'admin' || role === 'guru') actBtns.push('<button type="button" class="btn btn-glass btn-3d" onclick="navigate(\'guru\')">📍 Absen Guru</button>');
+    if (role === 'admin') actBtns.push('<button type="button" class="btn btn-glass btn-3d" onclick="navigate(\'kartu\')">🪪 Cetak Kartu</button>');
     document.getElementById('dashHeroActions').innerHTML = actBtns.join('');
 
     var [rS, rG, rAS7, rAG7] = await Promise.all([
@@ -650,6 +678,7 @@
     } else {
       qrBox.innerHTML = '<div style="width:114px;height:114px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;text-align:center;padding:8px;">Salin URL di samping</div>';
     }
+    bind3DTilt('.kpi-card');
   }
 
   // ==================== SCANNER SISWA ====================
@@ -820,7 +849,7 @@
     document.getElementById('infoAturanGuru').innerHTML =
       '<div>• Jadwal default guru: <strong style="color:var(--text-main);">' + esc(defJad ? defJad.nama_jadwal : 'Reguler') + '</strong>' + (slot ? (' (' + slot.hari + ': ' + (slot.aktif ? (slot.masuk + '–' + slot.pulang) : 'Libur') + ')') : '') + '.</div>' +
       '<div>• Jam masuk &amp; pulang otomatis mengikuti pengaturan harian jadwal masing-masing guru.</div>' +
-      '<div>• Radius geofencing: <strong style="color:var(--text-main);">' + ((APP_SETTING && APP_SETTING.radius_meter) || 100) + ' meter</strong> (divalidasi di server PostgreSQL).</div>' +
+      '<div>• Radius geofencing: <strong style="color:var(--text-main);">' + ((APP_SETTING && APP_SETTING.radius_meter) || 100) + ' meter</strong>.</div>' +
       '<div>• Centang <strong>Dinas Luar</strong> bila sedang bertugas di luar sekolah.</div>';
 
     var sel = document.getElementById('selectGuruAbsen');
@@ -977,11 +1006,7 @@
     if (!document.getElementById('lapSiswaDari').value) document.getElementById('lapSiswaDari').value = today;
     if (!document.getElementById('lapSiswaSampai').value) document.getElementById('lapSiswaSampai').value = today;
 
-    var resK = await sb.from('siswa').select('kelas').order('kelas', { ascending: true });
-    var kelasUnik = [];
-    (resK.data || []).forEach(function (r) {
-      if (r.kelas && kelasUnik.indexOf(r.kelas) === -1) kelasUnik.push(r.kelas);
-    });
+    var kelasUnik = getAllKnownClasses();
     var sel = document.getElementById('lapSiswaKelas');
     var prev = sel.value;
     sel.innerHTML = '<option value="">Semua Kelas</option>' + kelasUnik.map(function (k) {
@@ -1080,7 +1105,14 @@
     window.showToast('success', 'File ' + filename + ' berhasil diekspor.', 'Ekspor Berhasil');
   };
 
-  // ==================== KELOLA JADWAL KUSTOM (PER HARI + MODAL) ====================
+  // ==================== KELOLA JADWAL & DATA KELAS ====================
+  function getAllKnownClasses() {
+    var set = {};
+    cacheAllSiswa.forEach(function (s) { if (s.kelas) set[s.kelas] = true; });
+    Object.keys(cacheKelasJadwal).forEach(function (k) { if (k) set[k] = true; });
+    return Object.keys(set).sort();
+  }
+
   function renderModalJadwalDaysTable(detailObj) {
     var tb = document.getElementById('tbodyModalJadwalHari');
     tb.innerHTML = DAYS_META.map(function (d) {
@@ -1150,21 +1182,35 @@
     }
   };
 
-  window.simpanJadwalKelas = async function (idx, kelas) {
-    var sel = document.getElementById('selJadKelas_' + idx);
-    var wali = document.getElementById('inWaliKelas_' + idx);
-    if (!sel) return;
-    var payload = {
-      kelas: kelas,
-      jadwal_id: parseInt(sel.value, 10),
-      wali_kelas: wali ? wali.value.trim() : '',
-      updated_at: new Date().toISOString()
-    };
-    var res = await sb.from('kelas_jadwal').upsert(payload, { onConflict: 'kelas' });
-    if (res.error) window.showToast('error', 'Gagal menyimpan jadwal kelas ' + kelas + ': ' + res.error.message);
+  // Modal Tambah / Edit Kelas
+  window.openModalKelas = function (kelasName) {
+    var kj = kelasName ? cacheKelasJadwal[kelasName] : null;
+    var selJ = document.getElementById('inKelasJadwal');
+    selJ.innerHTML = cacheJadwal.map(function (j) {
+      return '<option value="' + j.id + '">' + esc(j.nama_jadwal) + '</option>';
+    }).join('');
+
+    document.getElementById('kelasOldName').value = kelasName || '';
+    document.getElementById('inKelasNama').value = kelasName || '';
+    document.getElementById('inKelasJadwal').value = kj ? String(kj.jadwal_id) : (cacheJadwal[0] ? String(cacheJadwal[0].id) : '');
+    document.getElementById('inKelasWali').value = kj ? (kj.wali_kelas || '') : '';
+    document.getElementById('inKelasNipWali').value = kj ? (kj.nip_wali || '') : '';
+    document.getElementById('titleModalKelas').textContent = kelasName ? ('✏️ Edit Data Kelas: ' + kelasName) : '➕ Tambah Kelas Baru';
+    window.openModal('modalKelas');
+  };
+
+  window.hapusDataKelas = async function (kelasName) {
+    var jmlSiswa = cacheAllSiswa.filter(function (s) { return s.kelas === kelasName; }).length;
+    if (jmlSiswa > 0) {
+      window.showToast('warning', 'Kelas ' + kelasName + ' masih memiliki ' + jmlSiswa + ' siswa. Edit nama kelas atau pindahkan siswa terlebih dahulu.', 'Tidak Bisa Dihapus');
+      return;
+    }
+    if (!confirm('Hapus pengaturan kelas "' + kelasName + '"?')) return;
+    var res = await sb.from('kelas_jadwal').delete().eq('kelas', kelasName);
+    if (res.error) window.showToast('error', res.error.message);
     else {
-      window.showToast('success', 'Jadwal & wali kelas ' + kelas + ' berhasil disimpan.', 'Jadwal Kelas Disimpan');
-      await loadSettingAndSchedules();
+      window.showToast('success', 'Data kelas ' + kelasName + ' berhasil dihapus.', 'Kelas Dihapus');
+      await initViewJadwal();
     }
   };
 
@@ -1198,6 +1244,8 @@
 
   async function initViewJadwal() {
     await loadSettingAndSchedules();
+    var resS = await sb.from('siswa').select('id, kelas').order('kelas', { ascending: true });
+    cacheAllSiswa = resS.data || [];
 
     document.getElementById('countMasterJadwal').textContent = cacheJadwal.length;
     var defGid = APP_SETTING && APP_SETTING.default_jadwal_guru_id;
@@ -1216,8 +1264,8 @@
         '<td>' + chipsHtml + '</td>' +
         '<td style="white-space:nowrap;">+' + (j.toleransi_menit || 0) + ' mnt</td>' +
         '<td style="white-space:nowrap;display:flex;gap:6px;">' +
-          '<button type="button" class="btn btn-outline btn-sm" onclick="openModalJadwal(' + j.id + ')">✏️ Edit</button>' +
-          '<button type="button" class="btn btn-danger btn-sm" onclick="hapusMasterJadwal(' + j.id + ')">Hapus</button>' +
+          '<button type="button" class="btn btn-outline btn-3d btn-sm" onclick="openModalJadwal(' + j.id + ')">✏️ Edit</button>' +
+          '<button type="button" class="btn btn-danger btn-3d btn-sm" onclick="hapusMasterJadwal(' + j.id + ')">Hapus</button>' +
         '</td></tr>';
     }).join('');
 
@@ -1226,33 +1274,25 @@
       return '<option value="' + j.id + '"' + (String(j.id) === String(defGid) ? ' selected' : '') + '>' + esc(j.nama_jadwal) + '</option>';
     }).join('');
 
-    var resS = await sb.from('siswa').select('kelas').order('kelas', { ascending: true });
-    var kelasUnik = [];
-    (resS.data || []).forEach(function (r) {
-      if (r.kelas && kelasUnik.indexOf(r.kelas) === -1) kelasUnik.push(r.kelas);
-    });
-    Object.keys(cacheKelasJadwal).forEach(function (k) {
-      if (kelasUnik.indexOf(k) === -1) kelasUnik.push(k);
-    });
-    kelasUnik.sort();
-
+    var kelasUnik = getAllKnownClasses();
     var tbKJ = document.getElementById('tbodyKelasJadwal');
     if (!kelasUnik.length) {
-      tbKJ.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:20px;">Tambahkan data siswa terlebih dahulu agar daftar kelas muncul.</td></tr>';
+      tbKJ.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:20px;">Belum ada kelas. Klik tombol <strong>Tambah Kelas</strong> di atas.</td></tr>';
     } else {
-      tbKJ.innerHTML = kelasUnik.map(function (k, idx) {
+      tbKJ.innerHTML = kelasUnik.map(function (k) {
         var cur = cacheKelasJadwal[k];
-        var curJid = cur ? cur.jadwal_id : (cacheJadwal[0] ? cacheJadwal[0].id : '');
-        var curWali = cur ? (cur.wali_kelas || '') : '';
-        var opts = cacheJadwal.map(function (j) {
-          return '<option value="' + j.id + '"' + (String(j.id) === String(curJid) ? ' selected' : '') + '>' + esc(j.nama_jadwal) + '</option>';
-        }).join('');
+        var jadObj = cur ? findJadwalById(cur.jadwal_id) : cacheJadwal[0];
+        var jmlSiswa = cacheAllSiswa.filter(function (s) { return s.kelas === k; }).length;
+        var waliTxt = (cur && cur.wali_kelas) ? esc(cur.wali_kelas) : '<span style="color:var(--text-light);">Belum diatur</span>';
+        var safeK = esc(k).replace(/'/g, "\\'");
         return '<tr>' +
-          '<td><span class="badge badge-info">' + esc(k) + '</span></td>' +
-          '<td><select id="selJadKelas_' + idx + '" class="form-control" style="min-width:130px;padding:6px 8px;font-size:13px;">' + opts + '</select></td>' +
-          '<td><input type="text" id="inWaliKelas_' + idx + '" class="form-control" style="min-width:125px;padding:6px 8px;font-size:13px;" value="' + esc(curWali) + '" placeholder="Nama Wali Kelas"></td>' +
-          '<td><button type="button" class="btn btn-supa btn-sm" onclick="simpanJadwalKelas(' + idx + ', \'' + esc(k).replace(/'/g, '') + '\')">Simpan</button></td>' +
-          '</tr>';
+          '<td><span class="badge badge-info">' + esc(k) + '</span><br><small style="color:var(--text-muted);">' + jmlSiswa + ' siswa</small></td>' +
+          '<td><span class="schedule-pill">' + esc(jadObj ? jadObj.nama_jadwal : 'Reguler') + '</span></td>' +
+          '<td>' + waliTxt + '</td>' +
+          '<td style="white-space:nowrap;display:flex;gap:6px;">' +
+            '<button type="button" class="btn btn-outline btn-3d btn-sm" onclick="openModalKelas(\'' + safeK + '\')">✏️ Edit</button>' +
+            '<button type="button" class="btn btn-danger btn-3d btn-sm" onclick="hapusDataKelas(\'' + safeK + '\')">Hapus</button>' +
+          '</td></tr>';
       }).join('');
     }
 
@@ -1269,11 +1309,11 @@
       return '<tr>' +
         '<td><strong>' + esc(g.nama) + '</strong><br><small style="color:var(--text-muted);">' + esc(g.jabatan) + '</small></td>' +
         '<td><select id="selJadGuru_' + g.id + '" class="form-control" style="padding:6px 8px;font-size:13px;">' + opts + '</select></td>' +
-        '<td><button type="button" class="btn btn-outline btn-sm" onclick="simpanJadwalGuruSatu(' + g.id + ')">Simpan</button></td></tr>';
+        '<td><button type="button" class="btn btn-outline btn-3d btn-sm" onclick="simpanJadwalGuruSatu(' + g.id + ')">Simpan</button></td></tr>';
     }).join('');
   }
 
-  // ==================== PANEL ADMIN (BIG TILES + MODALS) ====================
+  // ==================== PANEL ADMIN (3D TILES + MODALS) ====================
   window.bukaAdminTab = function (nama, btn) {
     document.querySelectorAll('.admin-pane').forEach(function (p) { p.classList.add('hidden'); });
     document.querySelectorAll('.admin-tile-btn').forEach(function (b) { b.classList.remove('active'); });
@@ -1305,6 +1345,7 @@
     }
 
     await Promise.all([loadAdminSiswa(), loadAdminGuru(), loadWaSettings(), loadWaLogs(false)]);
+    bind3DTilt('.admin-tile-btn');
   }
 
   window.uploadLogoSekolah = async function () {
@@ -1324,7 +1365,7 @@
       prev.src = url;
       prev.classList.remove('hidden');
       inp.value = '';
-      window.showToast('success', 'Logo sekolah berhasil dipasang untuk kartu pelajar & kop laporan.', 'Logo Tersimpan');
+      window.showToast('success', 'Logo sekolah berhasil dipasang untuk kartu & kop laporan.', 'Logo Tersimpan');
     } catch (err) {
       window.showToast('error', 'Gagal mengunggah logo: ' + (err.message || err));
     } finally {
@@ -1333,13 +1374,16 @@
     }
   };
 
-  // Modal Tambah / Edit Siswa
   window.openModalSiswa = function (siswaId) {
     var s = null;
     if (siswaId) {
       for (var i = 0; i < cacheAllSiswa.length; i++) {
         if (String(cacheAllSiswa[i].id) === String(siswaId)) { s = cacheAllSiswa[i]; break; }
       }
+    }
+    var dl = document.getElementById('datalistKelas');
+    if (dl) {
+      dl.innerHTML = getAllKnownClasses().map(function (k) { return '<option value="' + esc(k) + '">'; }).join('');
     }
     document.getElementById('formModalSiswa').reset();
     document.getElementById('siswaEditId').value = s ? s.id : '';
@@ -1352,7 +1396,6 @@
     window.openModal('modalSiswa');
   };
 
-  // Modal Tambah / Edit Guru
   window.openModalGuru = function (guruId) {
     var g = null;
     if (guruId) {
@@ -1402,9 +1445,9 @@
         '<td>' + hpText + '</td>' +
         '<td><code>' + esc(s.barcode_token) + '</code></td>' +
         '<td style="white-space:nowrap;display:flex;gap:5px;flex-wrap:wrap;">' +
-          '<button type="button" class="btn btn-outline btn-sm" onclick="openModalSiswa(' + s.id + ')">✏️ Edit</button>' +
-          '<button type="button" class="btn btn-outline btn-sm" onclick="triggerUploadFotoSiswa(' + s.id + ')">📷 Foto</button>' +
-          '<button type="button" class="btn btn-danger btn-sm" onclick="hapusSiswa(' + s.id + ')">Hapus</button>' +
+          '<button type="button" class="btn btn-outline btn-3d btn-sm" onclick="openModalSiswa(' + s.id + ')">✏️ Edit</button>' +
+          '<button type="button" class="btn btn-outline btn-3d btn-sm" onclick="triggerUploadFotoSiswa(' + s.id + ')">📷 Foto</button>' +
+          '<button type="button" class="btn btn-danger btn-3d btn-sm" onclick="hapusSiswa(' + s.id + ')">Hapus</button>' +
         '</td></tr>';
     }).join('');
   }
@@ -1412,6 +1455,13 @@
   window.triggerUploadFotoSiswa = function (siswaId) {
     uploadFotoTargetSiswaId = siswaId;
     var inp = document.getElementById('hiddenUploadFotoSiswa');
+    inp.value = '';
+    inp.click();
+  };
+
+  window.triggerUploadFotoGuru = function (guruId) {
+    uploadFotoTargetGuruId = guruId;
+    var inp = document.getElementById('hiddenUploadFotoGuru');
     inp.value = '';
     inp.click();
   };
@@ -1427,18 +1477,23 @@
       return;
     }
     document.getElementById('tbodyAdminGuru').innerHTML = rows.map(function (g) {
+      var fotoHtml = g.foto_url
+        ? '<img class="photo-thumb-sm" src="' + esc(g.foto_url) + '" alt="Foto" style="cursor:pointer;" onclick="openFotoModal(this.src, \'' + esc(g.nama).replace(/'/g, '') + '\')">'
+        : '<div class="avatar avatar-sm" style="background:linear-gradient(135deg,#10b981,#0ea5e9);">' + esc(getInitials(g.nama)) + '</div>';
       var jad = getEffectiveJadwalForGuru(g);
       var jadLabel = g.jadwal_id
-        ? '<span class="badge badge-warning">★ Pengecualian: ' + esc(jad ? jad.nama_jadwal : '-') + '</span>'
+        ? '<span class="badge badge-warning">★ ' + esc(jad ? jad.nama_jadwal : '-') + '</span>'
         : '<span class="badge badge-success">Default: ' + esc(jad ? jad.nama_jadwal : 'Reguler') + '</span>';
+      var tok = g.barcode_token || ('GURU-' + g.id);
       return '<tr>' +
-        '<td><code>' + esc(g.nip) + '</code></td>' +
-        '<td><strong>' + esc(g.nama) + '</strong></td>' +
+        '<td>' + fotoHtml + '</td>' +
+        '<td><strong>' + esc(g.nama) + '</strong><br><small style="color:var(--text-muted);">NIP: ' + esc(g.nip) + '</small></td>' +
         '<td>' + esc(g.jabatan) + '</td>' +
-        '<td>' + jadLabel + '</td>' +
-        '<td style="white-space:nowrap;display:flex;gap:6px;">' +
-          '<button type="button" class="btn btn-outline btn-sm" onclick="openModalGuru(' + g.id + ')">✏️ Edit</button>' +
-          '<button type="button" class="btn btn-danger btn-sm" onclick="hapusGuru(' + g.id + ')">Hapus</button>' +
+        '<td>' + jadLabel + '<br><code style="font-size:11px;margin-top:3px;display:inline-block;">' + esc(tok) + '</code></td>' +
+        '<td style="white-space:nowrap;display:flex;gap:5px;flex-wrap:wrap;">' +
+          '<button type="button" class="btn btn-outline btn-3d btn-sm" onclick="openModalGuru(' + g.id + ')">✏️ Edit</button>' +
+          '<button type="button" class="btn btn-outline btn-3d btn-sm" onclick="triggerUploadFotoGuru(' + g.id + ')">📷 Foto</button>' +
+          '<button type="button" class="btn btn-danger btn-3d btn-sm" onclick="hapusGuru(' + g.id + ')">Hapus</button>' +
         '</td></tr>';
     }).join('');
   }
@@ -1533,7 +1588,7 @@
     try {
       var res = await sb.rpc('rpc_get_wa_logs', { p_limit: 30 });
       if (res.error || !res.data || res.data.status !== 'success') {
-        tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">Jalankan <code>supabase_upgrade_v2.sql</code> di SQL Editor Supabase.</td></tr>';
+        tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">Log belum tersedia.</td></tr>';
         return;
       }
       var logs = res.data.logs || [];
@@ -1599,11 +1654,18 @@
     }
   };
 
-  // ==================== CETAK KARTU PELAJAR LANDSCAPE MODERN (CR80) ====================
-  async function initViewKartu() {
+  // ==================== CETAK KARTU PELAJAR SISWA & KARTU GURU (SERAGAM 3D) ====================
+  async function initViewKartu(defaultTab) {
     await loadSettingAndSchedules();
-    var res = await sb.from('siswa').select('*').order('kelas', { ascending: true }).order('nama', { ascending: true });
-    cacheAllSiswa = res.data || [];
+    var [resS, resG] = await Promise.all([
+      sb.from('siswa').select('*').order('kelas', { ascending: true }).order('nama', { ascending: true }),
+      sb.from('guru').select('*').order('nama', { ascending: true })
+    ]);
+    cacheAllSiswa = resS.data || [];
+    cacheAllGuru = resG.data || [];
+
+    document.getElementById('badgeCountKartuSiswa').textContent = cacheAllSiswa.length;
+    document.getElementById('badgeCountKartuGuru').textContent = cacheAllGuru.length;
 
     var kelasUnik = [];
     cacheAllSiswa.forEach(function (s) {
@@ -1612,11 +1674,58 @@
     document.getElementById('kartuFilterKelas').innerHTML = '<option value="">Semua Kelas</option>' + kelasUnik.map(function (k) {
       return '<option value="' + esc(k) + '">' + esc(k) + '</option>';
     }).join('');
-    window.renderKartuSiswa();
+
+    var jabUnik = [];
+    cacheAllGuru.forEach(function (g) {
+      if (g.jabatan && jabUnik.indexOf(g.jabatan) === -1) jabUnik.push(g.jabatan);
+    });
+    document.getElementById('kartuFilterJabatan').innerHTML = '<option value="">Semua Jabatan</option>' + jabUnik.map(function (j) {
+      return '<option value="' + esc(j) + '">' + esc(j) + '</option>';
+    }).join('');
+
+    window.switchJenisKartu(defaultTab === 'guru' ? 'guru' : 'siswa');
   }
 
-  window.renderKartuSiswa = function () {
-    var kelas = document.getElementById('kartuFilterKelas').value;
+  window.switchJenisKartu = function (jenis) {
+    jenisKartuAktif = jenis === 'guru' ? 'guru' : 'siswa';
+    document.getElementById('btnTabKartuSiswa').classList.toggle('active', jenisKartuAktif === 'siswa');
+    document.getElementById('btnTabKartuGuru').classList.toggle('active', jenisKartuAktif === 'guru');
+    document.getElementById('kartuFilterKelas').classList.toggle('hidden', jenisKartuAktif !== 'siswa');
+    document.getElementById('kartuFilterJabatan').classList.toggle('hidden', jenisKartuAktif !== 'guru');
+    window.renderKartuAktif();
+  };
+
+  function buildUnifiedIdCardHtml(opts) {
+    return '<div class="idcard idcard-3d" data-accent="' + esc(opts.tema) + '">' +
+      '<div class="idcard-head">' +
+        '<div class="idcard-logo">' + opts.logoHtml + '</div>' +
+        '<div class="idcard-head-text">' +
+          '<div class="idcard-head-title">' + esc(opts.headerTitle) + '</div>' +
+          '<div class="idcard-head-school">' + esc(opts.schoolName) + '</div>' +
+          '<div class="idcard-head-year">Tahun Ajaran ' + esc(opts.tahunAjaran) + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="idcard-body">' +
+        '<div class="idcard-photo">' + opts.fotoInner + '</div>' +
+        '<div class="idcard-info">' +
+          '<div class="idcard-name">' + esc(opts.nama) + '</div>' +
+          '<div class="idcard-kelas-pill">' + esc(opts.pillText) + '</div>' +
+          '<div class="idcard-row">' + esc(opts.idLabel) + ' : <strong>' + esc(opts.idValue) + '</strong></div>' +
+          '<div class="idcard-row">Jadwal : <strong>' + esc(opts.jadwalName) + '</strong></div>' +
+        '</div>' +
+        '<div class="idcard-qr-wrap">' +
+          '<div class="idcard-qr-box" data-token="' + esc(opts.token) + '"></div>' +
+          '<div class="idcard-token-mini">' + esc(opts.token) + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="idcard-foot">' +
+        '<span class="idcard-foot-note">' + esc(opts.footNote) + '</span>' +
+        (opts.showBc ? '<div class="idcard-bc-mini" data-token="' + esc(opts.token) + '"></div>' : '<span class="idcard-foot-note">Absen Smart v2.0</span>') +
+      '</div>' +
+    '</div>';
+  }
+
+  window.renderKartuAktif = function () {
     var tema = document.getElementById('kartuTema').value || 'indigo';
     var showBc = document.getElementById('kartuBarcodeFooter').value === 'ya';
     var schoolName = (APP_SETTING && APP_SETTING.nama_sekolah) || 'Sekolah';
@@ -1625,48 +1734,67 @@
       ? '<img src="' + esc(APP_SETTING.logo_url) + '" alt="Logo">'
       : esc(getInitials(schoolName));
 
-    var list = cacheAllSiswa.filter(function (s) { return !kelas || s.kelas === kelas; });
-    var grid = document.getElementById('gridKartuSiswa');
+    var grid = document.getElementById('gridKartuAll');
 
-    if (!list.length) {
-      grid.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--text-muted);">Belum ada data siswa untuk dicetak.</div>';
-      return;
+    if (jenisKartuAktif === 'siswa') {
+      var kelas = document.getElementById('kartuFilterKelas').value;
+      var listS = cacheAllSiswa.filter(function (s) { return !kelas || s.kelas === kelas; });
+      if (!listS.length) {
+        grid.innerHTML = '<div class="card card-3d" style="grid-column:1/-1;text-align:center;color:var(--text-muted);">Belum ada data siswa untuk dicetak.</div>';
+        return;
+      }
+      grid.innerHTML = listS.map(function (s) {
+        var fotoInner = s.foto_url
+          ? '<img src="' + esc(s.foto_url) + '" alt="Foto ' + esc(s.nama) + '">'
+          : esc(getInitials(s.nama));
+        return buildUnifiedIdCardHtml({
+          tema: tema,
+          logoHtml: logoHtml,
+          headerTitle: 'KARTU PELAJAR & PRESENSI',
+          schoolName: schoolName,
+          tahunAjaran: tahunAjaran,
+          fotoInner: fotoInner,
+          nama: s.nama,
+          pillText: 'KELAS ' + s.kelas,
+          idLabel: 'NISN',
+          idValue: s.nisn,
+          jadwalName: getJadwalNamaForKelas(s.kelas),
+          token: s.barcode_token,
+          footNote: 'Scan saat masuk & pulang sekolah',
+          showBc: showBc
+        });
+      }).join('');
+    } else {
+      var jab = document.getElementById('kartuFilterJabatan').value;
+      var listG = cacheAllGuru.filter(function (g) { return !jab || g.jabatan === jab; });
+      if (!listG.length) {
+        grid.innerHTML = '<div class="card card-3d" style="grid-column:1/-1;text-align:center;color:var(--text-muted);">Belum ada data guru untuk dicetak.</div>';
+        return;
+      }
+      grid.innerHTML = listG.map(function (g) {
+        var fotoInner = g.foto_url
+          ? '<img src="' + esc(g.foto_url) + '" alt="Foto ' + esc(g.nama) + '">'
+          : esc(getInitials(g.nama));
+        var jadObj = getEffectiveJadwalForGuru(g);
+        var tokenGuru = g.barcode_token || ('GURU-' + g.nip);
+        return buildUnifiedIdCardHtml({
+          tema: tema,
+          logoHtml: logoHtml,
+          headerTitle: 'KARTU IDENTITAS PENDIDIK & PRESENSI',
+          schoolName: schoolName,
+          tahunAjaran: tahunAjaran,
+          fotoInner: fotoInner,
+          nama: g.nama,
+          pillText: String(g.jabatan || 'GURU').toUpperCase(),
+          idLabel: 'NIP',
+          idValue: g.nip,
+          jadwalName: jadObj ? jadObj.nama_jadwal : 'Reguler',
+          token: tokenGuru,
+          footNote: 'Kartu Resmi Pendidik & Tenaga Kependidikan',
+          showBc: showBc
+        });
+      }).join('');
     }
-
-    grid.innerHTML = list.map(function (s) {
-      var fotoInner = s.foto_url
-        ? '<img src="' + esc(s.foto_url) + '" alt="Foto ' + esc(s.nama) + '">'
-        : esc(getInitials(s.nama));
-      var jadName = getJadwalNamaForKelas(s.kelas);
-
-      return '<div class="idcard" data-accent="' + esc(tema) + '">' +
-        '<div class="idcard-head">' +
-          '<div class="idcard-logo">' + logoHtml + '</div>' +
-          '<div class="idcard-head-text">' +
-            '<div class="idcard-head-title">KARTU PELAJAR &amp; PRESENSI</div>' +
-            '<div class="idcard-head-school">' + esc(schoolName) + '</div>' +
-            '<div class="idcard-head-year">Tahun Ajaran ' + esc(tahunAjaran) + '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="idcard-body">' +
-          '<div class="idcard-photo">' + fotoInner + '</div>' +
-          '<div class="idcard-info">' +
-            '<div class="idcard-name">' + esc(s.nama) + '</div>' +
-            '<div class="idcard-kelas-pill">KELAS ' + esc(s.kelas) + '</div>' +
-            '<div class="idcard-row">NISN : <strong>' + esc(s.nisn) + '</strong></div>' +
-            '<div class="idcard-row">Jadwal : <strong>' + esc(jadName) + '</strong></div>' +
-          '</div>' +
-          '<div class="idcard-qr-wrap">' +
-            '<div class="idcard-qr-box" data-token="' + esc(s.barcode_token) + '"></div>' +
-            '<div class="idcard-token-mini">' + esc(s.barcode_token) + '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="idcard-foot">' +
-          '<span class="idcard-foot-note">Scan saat masuk &amp; pulang sekolah</span>' +
-          (showBc ? '<div class="idcard-bc-mini" data-token="' + esc(s.barcode_token) + '"></div>' : '<span class="idcard-foot-note">Absen Smart v2.0</span>') +
-        '</div>' +
-      '</div>';
-    }).join('');
 
     grid.querySelectorAll('.idcard-qr-box').forEach(function (el) {
       OfflineCodes.renderQR(el, el.getAttribute('data-token'), 66);
@@ -1674,6 +1802,8 @@
     grid.querySelectorAll('.idcard-bc-mini').forEach(function (el) {
       OfflineCodes.renderBarcode128(el, el.getAttribute('data-token'), 20);
     });
+
+    bind3DTilt('.idcard-3d');
   };
 
   // ==================== EVENT LISTENERS ====================
@@ -1725,7 +1855,7 @@
         alertEl.classList.remove('hidden');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Masuk ke Dashboard';
+        btn.textContent = 'Masuk';
       }
     });
 
@@ -1770,10 +1900,25 @@
         var url = await uploadToBucketOrFallback(FOTO_BUCKET, 'siswa/siswa_' + uploadFotoTargetSiswaId + '.jpg', comp.blob, comp.dataUrl);
         var res = await sb.from('siswa').update({ foto_url: url }).eq('id', uploadFotoTargetSiswaId);
         if (res.error) throw res.error;
-        window.showToast('success', 'Foto pelajar berhasil diperbarui dan siap dicetak di Kartu Pelajar.', 'Foto Tersimpan');
+        window.showToast('success', 'Foto pelajar berhasil diperbarui.', 'Foto Tersimpan');
         await loadAdminSiswa();
       } catch (err) {
         window.showToast('error', 'Gagal mengunggah foto siswa: ' + (err.message || err));
+      }
+    });
+
+    document.getElementById('hiddenUploadFotoGuru').addEventListener('change', async function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file || !uploadFotoTargetGuruId) return;
+      try {
+        var comp = await compressImageFile(file, 260, 340, 0.82);
+        var url = await uploadToBucketOrFallback(FOTO_BUCKET, 'guru/guru_' + uploadFotoTargetGuruId + '.jpg', comp.blob, comp.dataUrl);
+        var res = await sb.from('guru').update({ foto_url: url }).eq('id', uploadFotoTargetGuruId);
+        if (res.error) throw res.error;
+        window.showToast('success', 'Foto guru berhasil diperbarui untuk Kartu ID Guru.', 'Foto Guru Tersimpan');
+        await loadAdminGuru();
+      } catch (err) {
+        window.showToast('error', 'Gagal mengunggah foto guru: ' + (err.message || err));
       }
     });
 
@@ -1841,7 +1986,7 @@
       }
     });
 
-    // Simpan / Edit Master Jadwal (Per Hari via Modal)
+    // Simpan / Edit Master Jadwal
     document.getElementById('formMasterJadwal').addEventListener('submit', async function (e) {
       e.preventDefault();
       var btn = document.getElementById('btnSimpanJadwal');
@@ -1891,6 +2036,40 @@
       }
     });
 
+    // Simpan / Edit Data Kelas (Sinkron Nama Kelas Siswa + Jadwal + Wali Kelas)
+    document.getElementById('formModalKelas').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('btnSimpanKelas');
+      btn.disabled = true;
+      try {
+        var oldKelas = document.getElementById('kelasOldName').value.trim();
+        var newKelas = document.getElementById('inKelasNama').value.trim();
+        var jadId = parseInt(document.getElementById('inKelasJadwal').value, 10);
+        var wali = document.getElementById('inKelasWali').value.trim();
+        var nipWali = document.getElementById('inKelasNipWali').value.trim();
+
+        var res = await sb.rpc('rpc_rename_kelas', {
+          p_old_kelas: oldKelas,
+          p_new_kelas: newKelas,
+          p_jadwal_id: jadId,
+          p_wali_kelas: wali,
+          p_nip_wali: nipWali
+        });
+        if (res.error) throw res.error;
+        if (res.data.status !== 'success') {
+          window.showToast('error', res.data.message);
+        } else {
+          window.closeModal('modalKelas');
+          window.showToast('success', res.data.message, 'Data Kelas Tersimpan');
+          await initViewJadwal();
+        }
+      } catch (err) {
+        window.showToast('error', 'Gagal menyimpan kelas: ' + (err.message || err));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
     // Simpan Pengaturan Sekolah & Kop
     document.getElementById('formSetting').addEventListener('submit', async function (e) {
       e.preventDefault();
@@ -1926,7 +2105,7 @@
       }
     });
 
-    // Simpan / Edit Siswa (via Modal)
+    // Simpan / Edit Siswa
     document.getElementById('formModalSiswa').addEventListener('submit', async function (e) {
       e.preventDefault();
       var btn = document.getElementById('btnSimpanSiswa');
@@ -1970,36 +2149,52 @@
       }
     });
 
-    // Simpan / Edit Guru (via Modal)
+    // Simpan / Edit Guru (+ Foto Kartu ID Guru)
     document.getElementById('formModalGuru').addEventListener('submit', async function (e) {
       e.preventDefault();
       var btn = document.getElementById('btnSimpanGuru');
       var editId = document.getElementById('guruEditId').value;
       var jadVal = document.getElementById('inGuruJadwal').value;
+      var fotoInput = document.getElementById('inGuruFoto');
       btn.disabled = true;
       btn.textContent = 'Menyimpan...';
       try {
+        var nip = document.getElementById('inGuruNip').value.trim();
+        var nama = document.getElementById('inGuruNama').value.trim();
+        var jabatan = document.getElementById('inGuruJabatan').value.trim();
+        var fotoUrl = null;
+
+        if (fotoInput.files && fotoInput.files[0]) {
+          var comp = await compressImageFile(fotoInput.files[0], 260, 340, 0.82);
+          fotoUrl = await uploadToBucketOrFallback(FOTO_BUCKET, 'guru/nip_' + nip + '_' + Date.now() + '.jpg', comp.blob, comp.dataUrl);
+        }
+
         var res;
+        var targetGuruId = editId ? parseInt(editId, 10) : null;
         if (editId) {
           res = await sb.rpc('rpc_update_guru', {
-            p_guru_id: parseInt(editId, 10),
-            p_nama: document.getElementById('inGuruNama').value.trim(),
-            p_jabatan: document.getElementById('inGuruJabatan').value.trim(),
+            p_guru_id: targetGuruId,
+            p_nama: nama,
+            p_jabatan: jabatan,
             p_jadwal_id: jadVal ? parseInt(jadVal, 10) : null
           });
         } else {
           res = await sb.rpc('rpc_add_guru', {
-            p_nip: document.getElementById('inGuruNip').value.trim(),
-            p_nama: document.getElementById('inGuruNama').value.trim(),
-            p_jabatan: document.getElementById('inGuruJabatan').value.trim(),
+            p_nip: nip,
+            p_nama: nama,
+            p_jabatan: jabatan,
             p_password: document.getElementById('inGuruPass').value.trim(),
             p_jadwal_id: jadVal ? parseInt(jadVal, 10) : null
           });
+          if (res.data && res.data.guru_id) targetGuruId = res.data.guru_id;
         }
         if (res.error) throw res.error;
         if (res.data.status !== 'success') {
           window.showToast('error', res.data.message);
         } else {
+          if (fotoUrl !== null && targetGuruId) {
+            await sb.from('guru').update({ foto_url: fotoUrl }).eq('id', targetGuruId);
+          }
           window.closeModal('modalGuru');
           window.showToast('success', res.data.message, editId ? 'Guru Diperbarui' : 'Guru Ditambahkan');
           await loadAdminGuru();
