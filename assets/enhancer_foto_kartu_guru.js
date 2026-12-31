@@ -30,26 +30,26 @@
   }
 
   function isSafeUrl(url) {
-    if (!url) return false;
-    var s = String(url).trim();
-    return /^https?:\/\//i.test(s) || /^data:image\//i.test(s);
-  }
-
-  function getInitials(name) {
-    var clean = String(name || 'G').split(',')[0].replace(/\b(Dr|Ir|H|Hj|Drs|Dra|KH|Ust|Ustadz|Ustadzah)\.?/gi, '').trim();
-    var parts = clean.split(/\s+/).filter(Boolean);
-    if (!parts.length) return 'G';
-    if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
-    return (parts[0][0] + parts[1][0]).toUpperCase();
-  }
-
-  function getSB() {
-    if (window.__SB_CLIENT__) return window.__SB_CLIENT__;
-    try {
-      var cfg = window.APP_CONFIG || {};
-      if (window.supabase && typeof window.supabase.createClient === 'function' && cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
-        window.__SB_CLIENT__ = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
-        return window.__SB_CLIENT__;
+    @media print {
+      body.printing-kartu-guru .sidebar,
+      body.printing-kartu-guru .sidebar-backdrop,
+      body.printing-kartu-guru .topbar,
+      body.printing-kartu-guru .no-print,
+      body.printing-kartu-guru #screen-setup,
+      body.printing-kartu-guru #screen-login,
+      body.printing-kartu-guru .content > section:not(#view-kartu) {
+        display: none !important;
+      }
+      body.printing-kartu-guru #appShell,
+      body.printing-kartu-guru .main-wrap,
+      body.printing-kartu-guru .content,
+      body.printing-kartu-guru #view-kartu {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+        overflow: visible !important;
       }
     } catch (e) {}
     return null;
@@ -221,7 +221,8 @@
 
   window.lihatSatuKartuGuru = function (guruId) {
     var g = findGuruById(guruId);
-    if (typeof window.navigate === 'function') window.navigate('kartu-guru');
+    if (typeof window.navigate === 'function') window.navigate('kartu');
+    if (typeof window.switchKartuMode === 'function') window.switchKartuMode('guru');
     var search = document.getElementById('kartuGuruSearch');
     if (search && g) {
       search.value = g.nip || g.nama || '';
@@ -312,16 +313,12 @@
   }
 
   function injectSidebarKartuGuru() {
+    // Disatukan ke dalam menu Kartu Pelajar (switchKartuMode('guru'))
     var nav = document.getElementById('sidebarNav');
-    if (!nav || nav.querySelector('[data-view="kartu-guru"]')) return;
-    var buttons = nav.querySelectorAll('button, a');
-    if (!buttons.length) return;
-    var templateEl = buttons[0];
-    var insertAfterEl = null;
-    for (var i = 0; i < buttons.length; i++) {
-      var txt = (buttons[i].textContent || '').toLowerCase();
-      if (txt.indexOf('kartu pelajar') !== -1) { templateEl = buttons[i]; insertAfterEl = buttons[i]; break; }
-    }
+    if (!nav) return;
+    var existing = nav.querySelector('[data-view="kartu-guru"]');
+    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+  }
     var newBtn = document.createElement('button');
     newBtn.type = 'button';
     newBtn.className = String(templateEl.className || 'nav-item').replace(/\bactive\b/g, '').trim();
@@ -408,17 +405,11 @@
     var origNav = window.navigate;
     window.navigate = function (viewName) {
       if (viewName === 'kartu-guru') {
-        document.querySelectorAll('main.content > section[id^="view-"]').forEach(function (s) { s.classList.add('hidden'); });
-        var target = document.getElementById('view-kartu-guru');
-        if (target) target.classList.remove('hidden');
-        var title = document.getElementById('topbarTitle');
-        if (title) title.textContent = 'Kartu Identitas Guru';
-        if (typeof window.toggleSidebar === 'function') window.toggleSidebar(false);
+        var r = origNav.call(this, 'kartu');
+        if (typeof window.switchKartuMode === 'function') window.switchKartuMode('guru');
         loadSchoolSettings(true).then(function () { return loadGuruList(true); }).then(function () { window.renderKartuGuru(); });
-        return;
+        return r;
       }
-      var kg = document.getElementById('view-kartu-guru');
-      if (kg) kg.classList.add('hidden');
       return origNav.apply(this, arguments);
     };
     window.navigate.__guruWrapped = true;
