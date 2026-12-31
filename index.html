@@ -489,6 +489,13 @@
     .gid-barcode-wrap svg { width: 118px; height: 16px; display: block; }
     .gid-barcode-text { display: none; }
     .gid-sign { display: none; }
+
+    /* Aturan cetak A4 untuk Kartu Identitas Guru (CR80 Landscape) */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
       body.printing-kartu-guru .sidebar,
       body.printing-kartu-guru .sidebar-backdrop,
       body.printing-kartu-guru .topbar,
@@ -509,7 +516,8 @@
         max-width: none !important;
         overflow: visible !important;
       }
-      body.printing-kartu-guru #gridKartuGuru {
+      body.printing-kartu-guru #gridKartuGuru,
+      body.printing-kartu-guru #gridKartuGuru.idcard-grid {
         display: grid !important;
         grid-template-columns: repeat(2, 85.6mm) !important;
         gap: 6mm 8mm !important;
@@ -525,7 +533,8 @@
     }
 
     /* Samakan grid & proporsi Kartu Guru dengan Kartu Pelajar */
-    #gridKartuGuru.idcard-grid {
+    #gridKartuGuru.idcard-grid,
+    #gridKartuSiswa.idcard-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
       gap: 18px;
@@ -533,14 +542,127 @@
       padding: 4px 0 24px;
     }
 
-    @media print {
-      body.printing-kartu-guru #gridKartuGuru.idcard-grid {
-        display: grid !important;
-        grid-template-columns: repeat(2, 85.6mm) !important;
-        gap: 6mm 8mm !important;
-        justify-content: center !important;
-      }
+    /* Kartu Pelajar CR80 Landscape */
+    .idcard {
+      --id-primary: #4f46e5;
+      --id-accent: #0ea5e9;
+      --id-soft: #eef2ff;
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 85.6 / 53.98;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.24);
+      print-color-adjust: exact !important;
+      -webkit-print-color-adjust: exact !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
+    .idcard[data-accent="blue"] { --id-primary: #1d4ed8; --id-accent: #0284c7; --id-soft: #eff6ff; }
+    .idcard[data-accent="emerald"] { --id-primary: #047857; --id-accent: #10b981; --id-soft: #ecfdf5; }
+    .idcard[data-accent="maroon"] { --id-primary: #881337; --id-accent: #e11d48; --id-soft: #fff1f2; }
+
+    .idcard-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background: linear-gradient(125deg, var(--id-primary) 0%, var(--id-accent) 100%);
+      color: #ffffff;
+    }
+    .idcard-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: var(--id-primary);
+      font-weight: 800;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .idcard-logo img { width: 100%; height: 100%; object-fit: contain; }
+    .idcard-head-text { min-width: 0; flex: 1; line-height: 1.18; }
+    .idcard-head-title { font-size: 6.8px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.95; }
+    .idcard-head-school { font-size: 10.5px; font-weight: 800; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .idcard-head-year { font-size: 6.8px; opacity: 0.9; }
+
+    .idcard-body {
+      flex: 1;
+      display: flex;
+      gap: 10px;
+      padding: 9px 12px 7px;
+      align-items: center;
+      min-height: 0;
+      background: linear-gradient(180deg, #ffffff 0%, var(--id-soft) 100%);
+    }
+    .idcard-photo {
+      width: 60px;
+      height: 76px;
+      border-radius: 9px;
+      border: 2px solid var(--id-primary);
+      background: #ffffff;
+      color: var(--id-primary);
+      font-weight: 800;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .idcard-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+    .idcard-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .idcard-name { font-size: 12px; font-weight: 800; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .idcard-kelas-pill {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 6.8px;
+      font-weight: 800;
+      color: var(--id-primary);
+      background: #ffffff;
+      border: 1px solid rgba(79, 70, 229, 0.25);
+      padding: 1.5px 7px;
+      border-radius: 999px;
+    }
+    .idcard-row { font-size: 7.5px; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .idcard-qr-wrap { display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0; }
+    .idcard-qr-box {
+      width: 56px;
+      height: 56px;
+      padding: 3px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .idcard-qr-box svg, .idcard-qr-box canvas, .idcard-qr-box img { width: 100% !important; height: 100% !important; display: block; }
+    .idcard-token-mini { font-size: 5.6px; font-weight: 700; color: #475569; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .idcard-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 12px 7px;
+      border-top: 1px solid rgba(148, 163, 184, 0.25);
+      background: #ffffff;
+    }
+    .idcard-foot-note { font-size: 6.8px; font-weight: 600; color: #64748b; white-space: nowrap; }
+    .idcard-bc-mini { width: 116px; height: 16px; overflow: hidden; }
+    .idcard-bc-mini svg { width: 100%; height: 100%; display: block; }
 
     /* Switcher & Toolbar Kartu Terpadu */
     .kartu-toolbar-card {
