@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>ABSENSI DIGITAL PRO — Sistem Kehadiran Sekolah</title>
+
+  <!-- Minimal Inline SVG Reset & Design System -->
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-canvas: radial-gradient(circle at 12% 18%, #e0ecff 0%, #eef2ff 45%, #e2e8f0 100%);
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --emerald: #059669;
+      --emerald-hover: #047857;
+      --navy-panel: linear-gradient(155deg, #0b132b 0%, #162447 52%, #0f4c5c 100%);
+      --shadow-card: 0 24px 60px rgba(15, 23, 42, 0.16);
+      --radius-lg: 22px;
+      --radius-md: 10px;
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: radial-gradient(circle at 18% 12%, #0f172a 0%, #020617 100%);
+      --surface: #0f172a;
+      --surface-muted: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --border-soft: rgba(148, 163, 184, 0.22);
+      --shadow-card: 0 24px 60px rgba(2, 6, 23, 0.55);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--text-main);
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      z-index: 1000;
+      background: var(--emerald);
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 0 0 8px 0;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .skip-link:focus {
+      left: 0;
+    }
+
+    /* Offline Banner */
+    .offline-banner {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: #b45309;
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    /* Auth Shell */
+    .auth-view {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(16px, 4vw, 36px);
+    }
+
+    .auth-container {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .auth-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-inline {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0b132b, #059669);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+      box-shadow: 0 8px 20px rgba(5, 150, 105, 0.25);
+    }
+
+    .brand-inline strong {
+      display: block;
+      font-size: 0.98rem;
+      line-height: 1.2;
+    }
+
+    .brand-inline small {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .btn-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: var(--surface);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* Split Login Card */
+    .split-login-card {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border-soft);
+    }
+
+    .split-left {
+      padding: clamp(26px, 4vw, 42px);
+      background: var(--navy-panel);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
+    }
+
+    .split-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .split-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+    }
+
+    .split-school-title {
+      margin: 14px 0 10px;
+      font-size: clamp(1.4rem, 2.5vw, 1.9rem);
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .split-school-desc {
+      margin: 0;
+      font-size: 0.9rem;
+      line-height: 1.65;
+      color: rgba(241, 245, 249, 0.85);
+    }
+
+    .split-features {
+      list-style: none;
+      margin: 24px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      font-size: 0.88rem;
+      color: rgba(248, 250, 252, 0.94);
+    }
+
+    .split-features li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      line-height: 1.45;
+    }
+
+    .check-badge {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #34d399;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    .check-badge i, .check-badge svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .split-left-footer {
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.8rem;
+      color: rgba(226, 232, 240, 0.86);
+    }
+
+    .split-right {
+      padding: clamp(26px, 4vw, 42px);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .portal-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border-soft);
+    }
+
+    .portal-tab {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .portal-tab.is-active {
+      background: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+    }
+
+    [data-theme="dark"] .portal-tab.is-active {
+      background: #059669;
+    }
+
+    .split-login-title {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .split-login-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .split-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      background: var(--surface);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .split-input-wrap:focus-within {
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+    }
+
+    .split-input-wrap i, .split-input-wrap svg {
+      width: 17px;
+      height: 17px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .split-input-wrap input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      font-size: 0.92rem;
+      color: var(--text-main);
+    }
+
+    .toggle-password {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      padding: 2px;
+    }
+
+    .form-row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 2px 0 14px;
+      font-size: 0.82rem;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .link-btn {
+      border: 0;
+      background: transparent;
+      color: var(--emerald);
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+      font-size: 0.82rem;
+    }
+
+    .alert-error {
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 0.82rem;
+      margin-bottom: 12px;
+    }
+
+    .split-btn-emerald {
+      width: 100%;
+      border: 0;
+      border-radius: var(--radius-md);
+      padding: 12px 18px;
+      font-weight: 700;
+      font-size: 0.93rem;
+      color: #ffffff;
+      background: var(--emerald);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.2s ease, transform 0.1s ease;
+    }
+
+    .split-btn-emerald:hover {
+      background: var(--emerald-hover);
+    }
+
+    .split-btn-emerald:active {
+      transform: translateY(1px);
+    }
+
+    .split-accordion {
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      background: var(--surface-muted);
+      font-size: 0.82rem;
+      color: var(--text-main);
+    }
+
+    .split-accordion summary {
+      padding: 10px 12px;
+      cursor: pointer;
+      font-weight: 600;
+      list-style: none;
+    }
+
+    .split-accordion-body {
+      padding: 0 12px 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .btn-ghost-outline {
+      width: 100%;
+      border: 1px solid var(--border-soft);
+      background: var(--surface);
+      color: var(--text-main);
+      border-radius: var(--radius-md);
+      padding: 9px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-ghost-outline:hover {
+      background: var(--surface-muted);
+    }
+
+    .form-actions-inline {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 10px;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 860px) {
+      .split-login-card {
+        grid-template-columns: 1fr;
+        max-width: 520px;
+        margin: 0 auto;
+      }
+      .split-left {
+        padding: 24px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .auth-view {
+        padding: 12px;
+      }
+      .split-right {
+        padding: 22px;
+      }
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      background: rgba(2, 6, 23, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border-radius: 16px;
+      border: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 12px 20px;
+      border-top: 1px solid var(--border-soft);
+      background: var(--surface-muted);
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 999;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(2, 6, 23, 0.35);
+    }
+  </style>
+
+  <!-- External Libraries (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js" defer></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+</head>
+
+<body>
+  <a href="#loginIdentifier" class="skip-link">Langsung ke form login</a>
+
+  <div id="offlineBanner" class="offline-banner hidden" role="status" aria-live="polite">
+    <i data-lucide="wifi-off"></i>
+    <span>Mode Offline — Verifikasi absensi server memerlukan koneksi internet.</span>
+  </div>
+
+  <!-- AUTH / PORTAL VIEW -->
+  <section id="authView" class="auth-view" aria-label="Autentikasi ABSENSI DIGITAL PRO">
+    <div class="auth-container">
+      <header class="auth-topbar">
+        <div class="brand-inline">
+          <div class="brand-mark" aria-hidden="true">AD</div>
+          <div>
+            <strong id="authSchoolName">SMA Negeri Digital Pro</strong>
+            <small id="authAppName">ABSENSI DIGITAL PRO</small>
+          </div>
+        </div>
+        <button type="button" class="btn-icon" id="themeToggleAuth" title="Ganti Tema" aria-label="Ganti Tema">
+          <i data-lucide="moon"></i>
+        </button>
+      </header>
+
+      <!-- SPLIT PANEL CARD -->
+      <main id="loginFormCard" class="split-login-card" data-active-portal="admin">
+        <!-- Panel Kiri -->
+        <aside class="split-left" aria-label="Informasi Sistem">
+          <div>
+            <div class="split-status-pill">
+              <span class="split-status-dot" aria-hidden="true"></span>
+              <span>Cloud Supabase + Realtime RBAC</span>
+            </div>
+            <h1 id="splitSchoolTitle" class="split-school-title">SMA Negeri Digital Pro</h1>
+            <p class="split-school-desc">
+              Dashboard modern pemantauan kehadiran siswa dan guru secara real-time dengan database PostgreSQL Supabase, Storage Cloud, dan validasi server.
+            </p>
+            <ul class="split-features">
+              <li>
+                <span class="check-badge"><i data-lucide="check"></i></span>
+                <span>Pemindaian QR Code dinamis &amp; token sekali pakai dengan validasi jadwal</span>
+              </li>
+              <li>
+                <span class="check-badge"><i data-lucide="check"></i></span>
+                <span>Validasi radius GPS Haversine server-side + arsip bukti kehadiran cloud</span>
+              </li>
+              <li>
+                <span class="check-badge"><i data-lucide="check"></i></span>
+                <span>Grafik tren harian/bulanan, rekap Excel/PDF, &amp; cetak kartu identitas</span>
+              </li>
+            </ul>
+          </div>
+          <div class="split-left-footer" id="splitOperationalInfo">
+            Jam Operasional: 06:00 – 15:00 &bull; Radius GPS: 150m
+          </div>
+        </aside>
+
+        <!-- Panel Kanan -->
+        <div class="split-right">
+          <div class="portal-tabs" role="tablist" aria-label="Pilih Portal">
+            <button type="button" class="portal-tab is-active" role="tab" aria-selected="true" data-switch-portal="admin">Admin</button>
+            <button type="button" class="portal-tab" role="tab" aria-selected="false" data-switch-portal="teacher">Guru</button>
+            <button type="button" class="portal-tab" role="tab" aria-selected="false" data-switch-portal="student">Siswa</button>
+          </div>
+
+          <div>
+            <h2 id="loginTitle" class="split-login-title">Masuk ke Dashboard</h2>
+            <p id="loginSubtitle" class="split-login-subtitle">Gunakan akun Administrator Sekolah yang terdaftar.</p>
+          </div>
+
+          <form id="loginForm" novalidate>
+            <input type="hidden" id="loginPortalRole" value="admin" />
+
+            <div class="form-group">
+              <label id="loginIdentifierLabel" for="loginIdentifier">Email Admin</label>
+              <div class="split-input-wrap">
+                <i data-lucide="user"></i>
+                <input type="text" id="loginIdentifier" name="identifier" required autocomplete="username" placeholder="Masukkan email admin" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="loginPassword">Password</label>
+              <div class="split-input-wrap">
+                <i data-lucide="lock"></i>
+                <input type="password" id="loginPassword" name="password" required autocomplete="current-password" placeholder="Masukkan password" />
+                <button type="button" class="toggle-password" id="togglePasswordBtn" aria-label="Tampilkan/Sembunyikan Password">
+                  <i data-lucide="eye"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-row-between">
+              <label class="checkbox-label">
+                <input type="checkbox" id="rememberSession" checked />
+                <span>Ingat sesi</span>
+              </label>
+              <button type="button" class="link-btn" id="btnForgotPassword">Lupa password?</button>
+            </div>
+
+            <div id="loginErrorBox" class="alert-error hidden" role="alert"></div>
+
+            <button type="submit" class="split-btn-emerald" id="btnSubmitLogin">
+              <span>Masuk ke Dashboard</span>
+              <i data-lucide="arrow-right"></i>
+            </button>
+          </form>
+
+          <!-- Form Reset Password -->
+          <form id="resetPasswordForm" class="hidden" novalidate>
+            <div class="form-group">
+              <label for="resetEmail">Email Terdaftar</label>
+              <div class="split-input-wrap">
+                <i data-lucide="mail"></i>
+                <input type="email" id="resetEmail" required placeholder="nama@sekolah.sch.id" />
+              </div>
+            </div>
+            <div class="form-actions-inline">
+              <button type="button" class="btn-ghost-outline" id="btnCancelReset">Batal</button>
+              <button type="submit" class="split-btn-emerald">Kirim Tautan</button>
+            </div>
+          </form>
+
+          <details class="split-accordion">
+            <summary>&#9656; Info Akun &amp; Keamanan RBAC (Ubah setelah login)</summary>
+            <div class="split-accordion-body">
+              Setiap portal terpisah memvalidasi peran di Supabase (<code>admin</code>, <code>teacher</code>, <code>student</code>). Pastikan URL dan Anon Key Supabase sudah diatur pada pengaturan koneksi.
+            </div>
+          </details>
+
+          <button type="button" class="btn-ghost-outline" id="btnOpenSupabaseConfigModal">
+            <i data-lucide="settings"></i>
+            <span>Pengaturan Koneksi Supabase</span>
+          </button>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- MODAL PENGATURAN SUPABASE -->
+  <div id="configModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="configModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="configModalTitle">Pengaturan Koneksi Supabase</h3>
+        <button type="button" class="btn-icon" id="btnCloseConfigModal" aria-label="Tutup">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="cfgSupabaseUrl">Supabase URL</label>
+          <div class="split-input-wrap">
+            <input type="url" id="cfgSupabaseUrl" placeholder="https://xxxx.supabase.co" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="cfgSupabaseKey">Supabase Anon Key</label>
+          <div class="split-input-wrap">
+            <input type="password" id="cfgSupabaseKey" placeholder="eyJhbGciOi..." />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-ghost-outline" id="btnCancelConfig" style="width:auto;">Batal</button>
+        <button type="button" class="split-btn-emerald" id="btnSaveConfig" style="width:auto;">Simpan Koneksi</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container hidden" role="status" aria-live="polite"></div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+
+      var toastTimer;
+      function showToast(message) {
+        var el = document.getElementById('toastContainer');
+        if (!el) return;
+        el.textContent = message;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.add('hidden');
+        }, 3200);
+      }
+
+      // Offline indicator
+      function updateOnlineStatus() {
+        var banner = document.getElementById('offlineBanner');
+        if (banner) banner.classList.toggle('hidden', navigator.onLine);
+      }
+      window.addEventListener('online', updateOnlineStatus);
+      window.addEventListener('offline', updateOnlineStatus);
+      updateOnlineStatus();
+
+      // Theme toggle
+      var themeBtn = document.getElementById('themeToggleAuth');
+      var savedTheme = localStorage.getItem('adp_theme') || 'light';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+          var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          localStorage.setItem('adp_theme', next);
+          showToast('Tema diubah ke mode ' + (next === 'dark' ? 'gelap' : 'terang'));
+        });
+      }
+
+      // Portal Switching
+      var portalMeta = {
+        admin: {
+          title: 'Masuk ke Dashboard Admin',
+          subtitle: 'Gunakan akun Administrator Sekolah yang terdaftar.',
+          label: 'Email Admin',
+          placeholder: 'Masukkan email admin'
+        },
+        teacher: {
+          title: 'Masuk Portal Guru',
+          subtitle: 'Gunakan Username atau NIP Guru yang terdaftar.',
+          label: 'Username atau NIP',
+          placeholder: 'Masukkan username atau NIP'
+        },
+        student: {
+          title: 'Masuk Portal Siswa',
+          subtitle: 'Gunakan Username atau NIS/NISN Siswa yang terdaftar.',
+          label: 'Username atau NIS/NISN',
+          placeholder: 'Masukkan username atau NIS/NISN'
+        }
+      };
+
+      function applyPortalView(role) {
+        var meta = portalMeta[role] || portalMeta.admin;
+        document.getElementById('loginFormCard').dataset.activePortal = role;
+        document.getElementById('loginPortalRole').value = role;
+        document.getElementById('loginTitle').textContent = meta.title;
+        document.getElementById('loginSubtitle').textContent = meta.subtitle;
+        document.getElementById('loginIdentifierLabel').textContent = meta.label;
+        document.getElementById('loginIdentifier').placeholder = meta.placeholder;
+        document.getElementById('loginErrorBox').classList.add('hidden');
+
+        document.querySelectorAll('[data-switch-portal]').forEach(function (tab) {
+          var active = tab.getAttribute('data-switch-portal') === role;
+          tab.classList.toggle('is-active', active);
+          tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+      }
+
+      document.querySelectorAll('[data-switch-portal]').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          applyPortalView(tab.getAttribute('data-switch-portal'));
+        });
+      });
+
+      // Toggle show/hide password
+      var togglePass = document.getElementById('togglePasswordBtn');
+      var passInput = document.getElementById('loginPassword');
+      if (togglePass && passInput) {
+        togglePass.addEventListener('click', function () {
+          passInput.type = passInput.type === 'password' ? 'text' : 'password';
+        });
+      }
+
+      // Forgot / Reset Password toggle
+      var loginForm = document.getElementById('loginForm');
+      var resetForm = document.getElementById('resetPasswordForm');
+      document.getElementById('btnForgotPassword').addEventListener('click', function () {
+        loginForm.classList.add('hidden');
+        resetForm.classList.remove('hidden');
+      });
+      document.getElementById('btnCancelReset').addEventListener('click', function () {
+        resetForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+      });
+
+      // Login form validation
+      loginForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var idVal = document.getElementById('loginIdentifier').value.trim();
+        var pwVal = passInput.value;
+        var errBox = document.getElementById('loginErrorBox');
+        if (!idVal || !pwVal) {
+          errBox.textContent = 'Harap lengkapi identitas dan password terlebih dahulu.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        errBox.classList.add('hidden');
+        var role = document.getElementById('loginPortalRole').value;
+        showToast('Memvalidasi login portal ' + role.toUpperCase() + '...');
+      });
+
+      resetForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var email = document.getElementById('resetEmail').value.trim();
+        if (!email) {
+          showToast('Masukkan email terdaftar.');
+          return;
+        }
+        showToast('Permintaan reset password dikirim ke ' + email);
+        resetForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+      });
+
+      // Modal Pengaturan Supabase
+      var modal = document.getElementById('configModal');
+      function openModal() {
+        document.getElementById('cfgSupabaseUrl').value = localStorage.getItem('adp_supabase_url') || '';
+        document.getElementById('cfgSupabaseKey').value = localStorage.getItem('adp_supabase_key') || '';
+        modal.classList.remove('hidden');
+      }
+      function closeModal() {
+        modal.classList.add('hidden');
+      }
+      document.getElementById('btnOpenSupabaseConfigModal').addEventListener('click', openModal);
+      document.getElementById('btnCloseConfigModal').addEventListener('click', closeModal);
+      document.getElementById('btnCancelConfig').addEventListener('click', closeModal);
+      document.getElementById('btnSaveConfig').addEventListener('click', function () {
+        var url = document.getElementById('cfgSupabaseUrl').value.trim();
+        var key = document.getElementById('cfgSupabaseKey').value.trim();
+        localStorage.setItem('adp_supabase_url', url);
+        localStorage.setItem('adp_supabase_key', key);
+        closeModal();
+        showToast('Pengaturan koneksi Supabase disimpan.');
+      });
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeModal();
+      });
+    });
+  </script>
+</body>
+</html>
