@@ -1451,8 +1451,14 @@
 
         var gridSiswa = document.getElementById('gridKartuSiswa');
         var gridGuru = document.getElementById('gridKartuGuru');
-        if (gridSiswa) gridSiswa.classList.toggle('hidden', isGuru);
-        if (gridGuru) gridGuru.classList.toggle('hidden', !isGuru);
+        if (gridSiswa) {
+          gridSiswa.classList.toggle('hidden', isGuru);
+          gridSiswa.style.display = isGuru ? 'none' : 'grid';
+        }
+        if (gridGuru) {
+          gridGuru.classList.toggle('hidden', !isGuru);
+          gridGuru.style.display = isGuru ? 'grid' : 'none';
+        }
 
         var btnRefresh = document.getElementById('btnRefreshKartu');
         if (btnRefresh) btnRefresh.classList.toggle('hidden', !isGuru);
@@ -1463,11 +1469,7 @@
         }
 
         if (isGuru && typeof window.renderKartuGuru === 'function') {
-          if (typeof window.refreshKartuGuru === 'function') {
-            window.refreshKartuGuru();
-          } else {
-            window.renderKartuGuru();
-          }
+          window.renderKartuGuru();
         } else if (!isGuru && typeof window.renderKartuSiswa === 'function') {
           window.renderKartuSiswa();
         }
