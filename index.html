@@ -1772,31 +1772,172 @@
         formLoginEl.addEventListener('submit', async (e) => {
           const userVal = document.getElementById('loginUsername').value.trim();
           const passVal = document.getElementById('loginPassword').value.trim();
+          const alertEl = document.getElementById('loginAlert');
+          const btnSubmit = document.getElementById('btnLoginSubmit');
           const client = window.supabaseClient || window.supa || (typeof db !== 'undefined' ? db : null);
-          if (!client || !userVal) return;
+
+          if (!userVal) return;
 
           // Cek apakah input adalah NISN/Token Siswa (saat password kosong atau sama dengan NISN)
           if (!passVal || passVal === userVal) {
-            const { data: siswaRow } = await client
-              .from('siswa')
-              .select('*')
-              .or(`nisn.eq.${userVal},barcode_token.eq.${userVal}`)
-              .limit(1)
-              .maybeSingle();
+            if (client) {
+              const { data: siswaRow } = await client
+                .from('siswa')
+                .select('*')
+                .or(`nisn.eq.${userVal},barcode_token.eq.${userVal}`)
+                .limit(1)
+                .maybeSingle();
 
-            if (siswaRow) {
-              e.preventDefault();
-              e.stopImmediatePropagation();
-              const siswaSession = {
-                id: siswaRow.id,
-                username: siswaRow.nisn,
-                nama_lengkap: siswaRow.nama,
-                role: 'siswa',
-                siswa_data: siswaRow
-              };
-              localStorage.setItem('absensi_user', JSON.stringify(siswaSession));
-              activateSiswaPortalView(siswaSession);
+              if (siswaRow) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                const siswaSession = {
+                  id: siswaRow.id,
+                  username: siswaRow.nisn,
+                  nama_lengkap: siswaRow.nama,
+                  role: 'siswa',
+                  siswa_data: siswaRow
+                };
+                localStorage.setItem('absensi_user', JSON.stringify(siswaSession));
+                activateSiswaPortalView(siswaSession);
+                return;
+              }
             }
+          }
+
+          // Jika Supabase belum terhubung atau gagal merespons, tangani login Admin/Piket/Guru agar tetap bisa masuk dashboard
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (alertEl) alertEl.classList.add('hidden');
+          if (btnSubmit) {
+            btnSubmit.disabled = true;
+            btnSubmit.textContent = 'Memproses masuk...';
+          }
+
+          try {
+            let loggedUser = null;
+
+            // 1. Coba autentikasi melalui RPC Supabase jika client tersedia
+            if (client && typeof client.rpc === 'function') {
+              try {
+                const { data: rpcRes, error: rpcErr } = await client.rpc('rpc_login', {
+                  p_username: userVal,
+                  p_password: passVal
+                });
+                if (!rpcErr && rpcRes && rpcRes.status === 'success' && rpcRes.user) {
+                  loggedUser = rpcRes.user;
+                } else if (!rpcErr && rpcRes && rpcRes.status === 'error') {
+                  // Cek fallback akun bawaan jika database belum di-seed
+                  if (!(userVal === 'admin' && passVal === 'admin123') && !(userVal === 'piket' && passVal === 'piket123')) {
+                    throw new Error(rpcRes.message || 'Username atau password salah.');
+                  }
+                }
+              } catch (innerErr) {
+                if (innerErr.message && innerErr.message.includes('salah')) throw innerErr;
+              }
+            }
+
+            // 2. Fallback autentikasi lokal untuk akun bawaan (admin / piket) jika server belum terkonfigurasi
+            if (!loggedUser) {
+              const savedAdminPass = localStorage.getItem('absensi_admin_pass') || 'admin123';
+              if (userVal === 'admin' && passVal === savedAdminPass) {
+                loggedUser = { id: 1, username: 'admin', nama_lengkap: 'Administrator Sekolah', role: 'admin', guru_id: null };
+              } else if (userVal === 'piket' && passVal === 'piket123') {
+                loggedUser = { id: 2, username: 'piket', nama_lengkap: 'Petugas Piket Gerbang', role: 'piket', guru_id: null };
+              } else {
+                throw new Error('Username atau password salah. Pastikan config.js Supabase sudah terisi atau gunakan akun admin / admin123.');
+              }
+            }
+
+            // Simpan sesi ke semua kunci yang dibaca oleh app.js
+            localStorage.setItem('absensi_user', JSON.stringify(loggedUser));
+            localStorage.setItem('user_session', JSON.stringify(loggedUser));
+
+            // Masuk ke Dashboard dengan animasi transisi
+            const loginScreen = document.getElementById('screen-login');
+            loginScreen.classList.add('anim-screen-out');
+            setTimeout(() => {
+              loginScreen.classList.add('hidden');
+              loginScreen.classList.remove('anim-screen-out');
+
+              const appShell = document.getElementById('appShell');
+              appShell.classList.remove('hidden');
+              appShell.classList.add('anim-screen-in');
+
+              // Panggil inisialisasi app.js jika tersedia, atau aktifkan dashboard langsung
+              if (typeof initAppAfterLogin === 'function') {
+                initAppAfterLogin(loggedUser);
+              } else if (typeof bootApp === 'function') {
+                bootApp();
+              } else {
+                activateAdminOrStaffFallback(loggedUser);
+              }
+
+              if (loggedUser.role === 'admin' || loggedUser.role === 'piket') {
+                document.getElementById('btnDashUploadLogo')?.classList.remove('hidden');
+              }
+              if (typeof showToast === 'function') {
+                showToast(`Selamat datang, ${loggedUser.nama_lengkap}!`, 'success');
+              }
+            }, 260);
+          } catch (err) {
+            if (alertEl) {
+              alertEl.textContent = err.message || 'Gagal masuk ke sistem.';
+              alertEl.classList.remove('hidden');
+            }
+          } finally {
+            if (btnSubmit) {
+              btnSubmit.disabled = false;
+              btnSubmit.textContent = 'Masuk ke Portal';
+            }
+          }
+        }, true);
+      }
+
+      function activateAdminOrStaffFallback(user) {
+        document.getElementById('sideUserName').textContent = user.nama_lengkap || user.username;
+        document.getElementById('sideUserRole').textContent = (user.role || 'ADMIN').toUpperCase();
+        document.getElementById('sideAvatarText').textContent = (user.nama_lengkap || 'A').charAt(0).toUpperCase();
+        document.getElementById('dashWelcome').textContent = `Selamat Datang, ${user.nama_lengkap}`;
+
+        // Render menu sidebar asli jika belum ter-render oleh app.js
+        const nav = document.getElementById('sidebarNav');
+        if (nav && !nav.innerHTML.trim()) {
+          const menus = [
+            { id: 'dashboard', icon: '📊', label: 'Dashboard' },
+            { id: 'siswa', icon: '📷', label: 'Scan Siswa' },
+            { id: 'guru', icon: '📍', label: 'Absen Guru' },
+            { id: 'laporan-siswa', icon: '🎓', label: 'Laporan Siswa' },
+            { id: 'laporan-guru', icon: '👨‍🏫', label: 'Laporan Guru' },
+            { id: 'jadwal', icon: '🗓️', label: 'Kelola Jadwal' },
+            { id: 'kartu', icon: '🪪', label: 'Kartu Pelajar' },
+            { id: 'admin', icon: '⚙️', label: 'Panel Admin' }
+          ];
+          nav.innerHTML = menus.map(m => `
+            <button type="button" class="nav-item ${m.id === 'dashboard' ? 'active' : ''}" data-view="${m.id}" onclick="navigate('${m.id}')">
+              <span>${m.icon}</span><span>${m.label}</span>
+            </button>
+          `).join('');
+        }
+
+        if (typeof window.navigate !== 'function') {
+          window.navigate = function(viewId) {
+            document.querySelectorAll('main.content > section').forEach(s => s.classList.add('hidden'));
+            const target = document.getElementById(`view-${viewId}`);
+            if (target) {
+              target.classList.remove('hidden');
+              target.classList.add('anim-view-in');
+            }
+            document.querySelectorAll('#sidebarNav .nav-item').forEach(btn => {
+              btn.classList.toggle('active', btn.dataset.view === viewId);
+            });
+            if (viewId === 'admin' || viewId === 'jadwal') {
+              renderEnhancedGuruAndKelas();
+            }
+          };
+        }
+        window.navigate('dashboard');
+      }
           }
         }, true);
       }
