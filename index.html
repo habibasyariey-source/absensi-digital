@@ -2,7 +2,7 @@
 <html lang="id" data-theme="light">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Absen Smart v2.0 — Mode Supabase</title>
   <link rel="stylesheet" href="assets/style.css">
   <script>
@@ -14,127 +14,87 @@
       } catch(e){}
     })();
   </script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="assets/qrcode-offline.js"></script>
   <script src="config.js"></script>
-  <style>
-    html, body {
-      touch-action: manipulation;
-      overflow-x: hidden;
-    }
-    #bg3dCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      pointer-events: none;
-    }
-    .login-page, .app-shell {
-      position: relative;
-      z-index: 1;
-    }
-    /* Animasi Transisi Keluar & Masuk */
-    .anim-screen-in {
-      animation: screenIn3D 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    .anim-screen-out {
-      animation: screenOut3D 0.35s cubic-bezier(0.55, 0, 1, 0.45) forwards;
-    }
-    .anim-view-in {
-      animation: viewSlide3D 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    @keyframes screenIn3D {
-      0% { opacity: 0; transform: perspective(1000px) translateY(22px) scale(0.96) rotateX(3deg); filter: blur(4px); }
-      100% { opacity: 1; transform: perspective(1000px) translateY(0) scale(1) rotateX(0deg); filter: blur(0); }
-    }
-    @keyframes screenOut3D {
-      0% { opacity: 1; transform: perspective(1000px) translateY(0) scale(1); }
-      100% { opacity: 0; transform: perspective(1000px) translateY(-16px) scale(0.97); filter: blur(4px); }
-    }
-    @keyframes viewSlide3D {
-      0% { opacity: 0; transform: perspective(900px) translateX(16px) scale(0.985); }
-      100% { opacity: 1; transform: perspective(900px) translateX(0) scale(1); }
-    }
-    /* Efek Kartu 3D Interaktif */
-    .card, .kpi-card, .hero-banner, .login-shell {
-      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
-      transform-style: preserve-3d;
-    }
-    .kpi-card:hover {
-      transform: perspective(900px) translateY(-4px) rotateX(2deg);
-    }
-    .btn {
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background-color 0.2s ease;
-    }
-    .btn:hover:not(:disabled) {
-      transform: translateY(-2px);
-    }
-    .btn:active:not(:disabled) {
-      transform: translateY(1px) scale(0.98);
-    }
-    /* Modal Animasi Pop 3D */
-    .modal-backdrop.open .modal-dialog,
-    .modal-backdrop.open .modal-box {
-      animation: modalPop3D 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    @keyframes modalPop3D {
-      0% { opacity: 0; transform: perspective(900px) scale(0.92) translateY(18px) rotateX(5deg); }
-      100% { opacity: 1; transform: perspective(900px) scale(1) translateY(0) rotateX(0deg); }
-    }
-    /* Avatar Profil Guru */
-    .guru-avatar-thumb {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      object-fit: cover;
-      border: 2px solid var(--border);
-      background: var(--bg-subtle);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      color: var(--primary);
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-  </style>
 </head>
 <body>
-
-  <!-- ==================== 3D INTERACTIVE CANVAS ==================== -->
-  <canvas id="bg3dCanvas"></canvas>
 
   <!-- ==================== FLOATING TOAST CONTAINER ==================== -->
   <div id="toastContainer" class="toast-container no-print" aria-live="polite"></div>
 
-  <!-- ==================== SCREEN 1: PORTAL LOGIN PENGGUNA SIMPEL & FOKUS ==================== -->
-  <div id="screen-login" class="login-page hidden anim-screen-in">
-    <div class="login-shell" style="max-width:440px; grid-template-columns:1fr;">
-      <div class="login-form-panel" style="padding:32px 28px;">
-        <div style="text-align:center; margin-bottom:24px;">
-          <div id="loginLogoWrap" class="brand-logo" style="margin:0 auto 14px; width:64px; height:64px; border-radius:18px; background:linear-gradient(135deg, #10b981, #0ea5e9); overflow:hidden; display:flex; align-items:center; justify-content:center; box-shadow:0 12px 24px -8px rgba(16,185,129,0.45);">
-            <img id="loginLogoImg" src="" alt="Logo Sekolah" class="hidden" style="width:100%; height:100%; object-fit:contain; background:#fff; padding:4px;">
-            <svg id="loginLogoFallback" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>
-            </svg>
+  <!-- ==================== SCREEN 0: SETUP KONEKSI SUPABASE ==================== -->
+  <div id="screen-setup" class="login-page hidden">
+    <div class="login-shell" style="max-width:540px; grid-template-columns:1fr;">
+      <div class="login-form-panel">
+        <div style="text-align:center; margin-bottom:20px;">
+          <div class="brand-logo" style="margin:0 auto 12px; width:48px; height:48px; border-radius:14px;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           </div>
-          <h1 id="loginSchoolName" style="font-size:21px; font-weight:800; line-height:1.25;">Absen Smart Sekolah</h1>
-          <p style="font-size:13px; color:var(--text-muted); margin-top:4px;">Portal Login Pengguna</p>
+          <h2 style="font-size:22px; font-weight:800;">Hubungkan Absen Smart v2.0</h2>
+          <p style="font-size:13.5px; color:var(--text-muted); margin-top:4px;">
+            Isi <code>config.js</code> untuk deploy permanen di GitHub Pages, atau simpan sementara di browser ini untuk langsung mencoba.
+          </p>
+        </div>
+
+        <form id="formSetupSupa">
+          <div class="form-group">
+            <label for="setupUrl">Supabase Project URL</label>
+            <input type="url" id="setupUrl" class="form-control" placeholder="https://xxxxxxxxxxxx.supabase.co" required>
+          </div>
+          <div class="form-group">
+            <label for="setupKey">Supabase Anon Public Key</label>
+            <input type="text" id="setupKey" class="form-control" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." required>
+          </div>
+          <button type="submit" class="btn btn-supa btn-block" style="padding:12px;">Simpan &amp; Hubungkan</button>
+        </form>
+
+        <div class="alert alert-info" style="font-size:12.5px; margin-top:16px;">
+          <div>Pastikan Anda sudah menjalankan <strong>supabase_setup_v2.sql</strong> (proyek baru) atau <strong>supabase_upgrade_v2.sql</strong> (upgrade dari v1.x) di menu <em>SQL Editor</em> Supabase.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 1: MODERN SPLIT-SCREEN LOGIN ==================== -->
+  <div id="screen-login" class="login-page hidden">
+    <div class="login-shell">
+      <div class="login-hero">
+        <div>
+          <div class="hero-eyebrow"><span class="dot-live"></span> Absen Smart v2.0 • Supabase Cloud</div>
+          <h1 id="loginSchoolName" style="font-size:26px; font-weight:800; line-height:1.25; margin-top:10px;">Absen Smart Sekolah</h1>
+          <p style="font-size:14px; color:rgba(255,255,255,0.82); margin-top:8px;">
+            Sistem presensi digital modern dengan multi-jadwal berbeda per hari, kartu pelajar landscape berfoto, laporan resmi terpisah, serta notifikasi WA Fonnte real-time.
+          </p>
+          <ul class="login-feature-list">
+            <li><span class="login-feature-dot">✓</span><span>Jadwal kustom berbeda tiap hari (Senin–Minggu) per kelas &amp; guru</span></li>
+            <li><span class="login-feature-dot">✓</span><span>Scan QR/Barcode siswa + kirim WA Fonnte real-time ke orang tua</span></li>
+            <li><span class="login-feature-dot">✓</span><span>Absen GPS &amp; selfie guru + cetak laporan guru &amp; siswa terpisah</span></li>
+            <li><span class="login-feature-dot">✓</span><span>Kartu pelajar landscape modern (CR80) lengkap dengan foto siswa</span></li>
+          </ul>
+        </div>
+        <div id="loginHeroMeta" style="font-size:12px; color:rgba(255,255,255,0.72); border-top:1px solid rgba(255,255,255,0.16); padding-top:14px;">
+          Menghubungkan ke server Supabase...
+        </div>
+      </div>
+
+      <div class="login-form-panel">
+        <div style="margin-bottom:22px;">
+          <h2 style="font-size:22px; font-weight:800;">Masuk ke Dashboard</h2>
+          <p style="font-size:13.5px; color:var(--text-muted); margin-top:4px;">Gunakan akun Admin, Petugas Piket, atau NIP Guru.</p>
         </div>
 
         <div id="loginAlert" class="alert alert-error hidden"></div>
 
         <form id="formLogin">
           <div class="form-group">
-            <label for="loginUsername">Username / NIP / NISN</label>
+            <label for="loginUsername">Username / NIP</label>
             <div class="input-icon-wrap">
               <span class="input-leading">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
               </span>
-              <input type="text" id="loginUsername" class="form-control" placeholder="Masukkan Username, NIP, atau NISN" required autofocus>
+              <input type="text" id="loginUsername" class="form-control" placeholder="Masukkan username atau NIP" required autofocus>
             </div>
           </div>
 
@@ -144,17 +104,31 @@
               <span class="input-leading">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
               </span>
-              <input type="password" id="loginPassword" class="form-control" style="padding-right:42px;" placeholder="Masukkan password (kosongkan jika siswa)" autocomplete="current-password">
+              <input type="password" id="loginPassword" class="form-control" style="padding-right:42px;" placeholder="Masukkan password" required>
               <button type="button" class="toggle-pass" id="btnTogglePass" aria-label="Tampilkan password">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
             </div>
           </div>
 
-          <button type="submit" id="btnLoginSubmit" class="btn btn-supa btn-block" style="padding:13px; font-size:15px; margin-top:8px;">
-            Masuk ke Portal
+          <button type="submit" id="btnLoginSubmit" class="btn btn-supa btn-block" style="padding:12px; font-size:15px; margin-top:6px;">
+            Masuk ke Dashboard
           </button>
         </form>
+
+        <div style="margin-top:18px; display:flex; flex-direction:column; gap:10px;">
+          <details style="background:var(--bg-subtle); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:12.5px; color:var(--text-muted);">
+            <summary style="cursor:pointer; font-weight:600; color:var(--text-main);">Info Akun Bawaan (Ubah setelah login)</summary>
+            <div style="margin-top:8px; line-height:1.7;">
+              Admin: <code>admin</code> / <code>admin123</code><br>
+              Piket Gerbang: <code>piket</code> / <code>piket123</code><br>
+              Guru Contoh: <code>198501012010011001</code> / <code>guru123</code>
+            </div>
+          </details>
+          <div style="text-align:right;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="bukaModalSetup()">⚙️ Pengaturan Koneksi Supabase</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -167,25 +141,21 @@
     <aside id="appSidebar" class="sidebar no-print">
       <div class="sidebar-brand" style="cursor:pointer;" onclick="navigate('dashboard')">
         <div id="sideLogoWrap" class="brand-logo" style="background:linear-gradient(135deg, #10b981, #0ea5e9); overflow:hidden;">
-          <img id="sideLogoImg" src="" alt="Logo" class="hidden" style="width:100%; height:100%; object-fit:contain; background:#fff; padding:2px;">
-          <svg id="sideLogoFallback" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>
           </svg>
         </div>
         <div class="brand-text">
           <div id="sideSchoolName" class="brand-title">Absen Smart</div>
-          <div class="brand-sub" style="color:#34d399;"><span class="dot-live"></span> v2.0 • Cloud</div>
+          <div class="brand-sub" style="color:#34d399;"><span class="dot-live"></span> v2.0 • Supabase</div>
         </div>
       </div>
 
       <nav class="sidebar-nav" id="sidebarNav"></nav>
 
       <div class="sidebar-footer">
-        <div class="user-card" id="sidebarProfileCard" style="cursor:pointer;" title="Profil Pengguna">
-          <div id="sideAvatar" class="avatar" style="overflow:hidden;">
-            <img id="sideAvatarImg" src="" alt="Foto" class="hidden" style="width:100%; height:100%; object-fit:cover;">
-            <span id="sideAvatarText">U</span>
-          </div>
+        <div class="user-card">
+          <div id="sideAvatar" class="avatar">U</div>
           <div class="user-info">
             <div id="sideUserName" class="user-name">Pengguna</div>
             <div id="sideUserRole" class="user-role">ROLE</div>
@@ -223,66 +193,15 @@
         <!-- ==================== VIEW: DASHBOARD ANALITIK ==================== -->
         <section id="view-dashboard" class="hidden">
           <div class="hero-banner">
-            <div style="display:flex; align-items:center; gap:14px;">
-              <div id="dashBannerLogoWrap" style="width:56px; height:56px; border-radius:14px; background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.28); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0;">
-                <img id="dashBannerLogoImg" src="" alt="Logo Portal" class="hidden" style="width:100%; height:100%; object-fit:contain; background:#fff; padding:4px;">
-                <span id="dashBannerLogoFallback" style="font-size:26px;">🏫</span>
-              </div>
-              <div>
-                <div id="dashEyebrow" class="hero-eyebrow">📅 Memuat tanggal...</div>
-                <h1 id="dashWelcome" class="hero-title">Selamat Datang</h1>
-                <div id="dashHeroMeta" class="hero-meta"></div>
-              </div>
+            <div>
+              <div id="dashEyebrow" class="hero-eyebrow">📅 Memuat tanggal...</div>
+              <h1 id="dashWelcome" class="hero-title">Selamat Datang</h1>
+              <div id="dashHeroMeta" class="hero-meta"></div>
             </div>
-            <div id="dashHeroActions" class="hero-actions" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-              <!-- Input Upload Logo Portal Khusus Admin di Menu Dashboard -->
-              <input type="file" id="dashUploadLogoInput" accept="image/*" class="hidden" onchange="uploadLogoPortalDashboard(this)">
-              <button type="button" id="btnDashUploadLogo" class="btn btn-supa hidden" onclick="document.getElementById('dashUploadLogoInput').click()">
-                🖼️ Upload Logo Portal
-              </button>
-            </div>
+            <div id="dashHeroActions" class="hero-actions"></div>
           </div>
 
-          <!-- Kartu Profil Guru (Tampil Otomatis Saat Guru Login, Menampilkan Foto Guru) -->
-          <div id="cardProfilGuruDashboard" class="card hidden" style="margin-bottom:18px;">
-            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:18px;">
-              <div style="position:relative;">
-                <div style="width:84px; height:84px; border-radius:20px; overflow:hidden; border:3px solid var(--primary); background:var(--bg-subtle); display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:800; color:var(--primary);">
-                  <img id="guruDashProfilImg" src="" alt="Foto Guru" class="hidden" style="width:100%; height:100%; object-fit:cover;">
-                  <span id="guruDashProfilInit">G</span>
-                </div>
-              </div>
-              <div style="flex:1; min-width:200px;">
-                <span class="badge badge-info" style="margin-bottom:6px;">Profil Guru</span>
-                <h3 id="guruDashProfilNama" style="font-size:18px; font-weight:800; margin:2px 0;">-</h3>
-                <div id="guruDashProfilInfo" style="font-size:13px; color:var(--text-muted);">NIP: - • Jabatan: -</div>
-              </div>
-              <div>
-                <input type="file" id="inputSelfUploadFotoGuru" accept="image/*" class="hidden" onchange="uploadFotoProfilGuruSelf(this)">
-                <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('inputSelfUploadFotoGuru').click()">
-                  📷 Upload Foto Profil
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Kartu Portal Siswa (Tampil Saat Siswa Login) -->
-          <div id="cardPortalSiswaDashboard" class="card hidden" style="margin-bottom:18px;">
-            <div class="grid-2" style="align-items:center; margin-bottom:0;">
-              <div>
-                <span class="badge badge-success" style="margin-bottom:8px;">Kartu Presensi Siswa</span>
-                <h3 id="siswaDashNama" style="font-size:20px; font-weight:800;">-</h3>
-                <div id="siswaDashMeta" style="font-size:13.5px; color:var(--text-muted); margin-top:4px;">NISN: - • Kelas: -</div>
-                <div id="siswaDashStatusHariIni" class="alert alert-info" style="margin-top:14px;">Memuat status kehadiran hari ini...</div>
-              </div>
-              <div style="text-align:center;">
-                <div id="siswaDashQrBox" style="display:inline-block; background:#fff; padding:12px; border-radius:14px; border:1px solid var(--border);"></div>
-                <div style="margin-top:6px;"><code id="siswaDashToken">-</code></div>
-              </div>
-            </div>
-          </div>
-
-          <div id="dashKpiContainer" class="grid-4">
+          <div class="grid-4">
             <div class="kpi-card">
               <div class="kpi-top">
                 <div>
@@ -340,7 +259,7 @@
             </div>
           </div>
 
-          <div id="dashChartsRow" class="grid-main-side">
+          <div class="grid-main-side">
             <div class="card">
               <div class="card-header">
                 <div>
@@ -359,7 +278,7 @@
               <div class="card-header">
                 <div>
                   <div class="card-title">Aktivitas Terbaru Hari Ini</div>
-                  <div class="card-subtitle">Log kehadiran real-time</div>
+                  <div class="card-subtitle">Log kehadiran real-time dari Supabase</div>
                 </div>
                 <button type="button" class="btn btn-outline btn-sm" onclick="navigate('laporan-siswa')">Laporan</button>
               </div>
@@ -367,7 +286,7 @@
             </div>
           </div>
 
-          <div id="dashBottomRow" class="grid-2">
+          <div class="grid-2">
             <div class="card">
               <div class="card-header">
                 <div>
@@ -411,7 +330,7 @@
                     <button type="button" class="btn btn-outline btn-sm" onclick="copyAppLink(this)">Salin</button>
                   </div>
                   <div style="font-size:12px; color:var(--text-muted);">
-                    Kamera dan GPS bekerja penuh di perangkat Android &amp; iOS.
+                    Hosting via GitHub Pages otomatis menggunakan HTTPS sehingga kamera dan GPS bekerja penuh di Android &amp; iOS.
                   </div>
                 </div>
               </div>
@@ -426,9 +345,9 @@
               <div class="card-header">
                 <div>
                   <div class="card-title">📷 Kiosk Pemindai Kartu Siswa</div>
-                  <div class="card-subtitle">Otomatis mengikuti jadwal harian kelas</div>
+                  <div class="card-subtitle">Otomatis mengikuti jadwal harian kelas + kirim notifikasi WA Fonnte ke orang tua</div>
                 </div>
-                <span class="badge badge-success">Jadwal Harian</span>
+                <span class="badge badge-success">Jadwal Harian + WA</span>
               </div>
 
               <div class="mode-switch">
@@ -484,7 +403,7 @@
               <div class="card-header">
                 <div>
                   <div class="card-title">📍 Verifikasi GPS &amp; Swafoto Guru</div>
-                  <div class="card-subtitle">Validasi radius Haversine + jadwal harian guru otomatis</div>
+                  <div class="card-subtitle">Validasi radius Haversine + jadwal harian guru otomatis di server PostgreSQL</div>
                 </div>
                 <span class="badge badge-info">Radius <span id="badgeGuruRadius">100</span>m</span>
               </div>
@@ -552,7 +471,7 @@
           </div>
         </section>
 
-        <!-- ==================== VIEW: LAPORAN ABSENSI GURU ==================== -->
+        <!-- ==================== VIEW: LAPORAN ABSENSI GURU (TERPISAH) ==================== -->
         <section id="view-laporan-guru" class="hidden">
           <div class="card no-print">
             <div class="card-header">
@@ -634,7 +553,7 @@
           </div>
         </section>
 
-        <!-- ==================== VIEW: LAPORAN ABSENSI SISWA ==================== -->
+        <!-- ==================== VIEW: LAPORAN ABSENSI SISWA (TERPISAH) ==================== -->
         <section id="view-laporan-siswa" class="hidden">
           <div class="card no-print">
             <div class="card-header">
@@ -721,8 +640,9 @@
           </div>
         </section>
 
-        <!-- ==================== VIEW: KELOLA JADWAL KUSTOM ==================== -->
+        <!-- ==================== VIEW: KELOLA JADWAL KUSTOM (PER HARI + MODAL) ==================== -->
         <section id="view-jadwal" class="hidden">
+          <!-- 1. Daftar Master Jadwal (Full-Width, Tambah & Edit via Modal) -->
           <div class="card">
             <div class="card-header">
               <div>
@@ -739,6 +659,7 @@
             </div>
           </div>
 
+          <!-- 2. Jadwal Siswa per Kelas & Jadwal Guru (Massal + Pengecualian) -->
           <div class="grid-2">
             <div class="card">
               <div class="card-header">
@@ -746,7 +667,6 @@
                   <div class="card-title">🎓 Jadwal Siswa per Kelas</div>
                   <div class="card-subtitle">Pilih jadwal &amp; nama wali kelas untuk setiap rombel/kelas</div>
                 </div>
-                <button type="button" class="btn btn-supa btn-sm" onclick="openModalKelas()">➕ Tambah Kelas</button>
               </div>
               <div class="table-responsive">
                 <table>
@@ -786,10 +706,10 @@
           </div>
         </section>
 
-        <!-- ==================== VIEW: PANEL ADMIN (BIG ICON TILES + DATA KELAS + FOTO GURU) ==================== -->
+        <!-- ==================== VIEW: PANEL ADMIN (BIG ICON TILES + MODALS) ==================== -->
         <section id="view-admin" class="hidden">
 
-          <!-- TOMBOL TAB BESAR DENGAN IKON BESAR (TERMASUK DATA KELAS) -->
+          <!-- 4 TOMBOL TAB BESAR DENGAN IKON BESAR -->
           <div class="admin-tile-tabs">
             <button type="button" class="admin-tile-btn active" data-tile="pengaturan" onclick="bukaAdminTab('pengaturan', this)">
               <div class="admin-tile-icon">
@@ -799,16 +719,6 @@
               </div>
               <div class="admin-tile-title">Sekolah &amp; Kop</div>
               <div class="admin-tile-sub">Identitas, GPS &amp; Logo</div>
-            </button>
-
-            <button type="button" class="admin-tile-btn" data-tile="kelas" onclick="bukaAdminTab('kelas', this)">
-              <div class="admin-tile-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
-                </svg>
-              </div>
-              <div class="admin-tile-title">Data Kelas</div>
-              <div class="admin-tile-sub"><span id="tabCountKelas">0</span> Kelas Aktif</div>
             </button>
 
             <button type="button" class="admin-tile-btn" data-tile="wa" onclick="bukaAdminTab('wa', this)">
@@ -890,7 +800,7 @@
                     <img id="previewLogoSekolah" src="" alt="Logo Sekolah" class="hidden" style="width:64px; height:64px; object-fit:contain; border-radius:10px; border:1px solid var(--border); padding:4px; background:#fff;">
                     <div style="flex:1;">
                       <input type="file" id="inputLogoSekolah" accept="image/*" class="form-control">
-                      <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">Format PNG/JPG, otomatis dikompres &amp; disimpan.</div>
+                      <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">Format PNG/JPG, otomatis dikompres &amp; disimpan ke Supabase.</div>
                     </div>
                   </div>
                   <button type="button" id="btnUploadLogo" class="btn btn-primary btn-sm" onclick="uploadLogoSekolah()">⬆️ Unggah &amp; Pasang Logo</button>
@@ -908,52 +818,9 @@
                 </div>
 
                 <div class="card" style="margin-bottom:0;">
-                  <div class="card-header">
-                    <div>
-                      <div class="card-title">☁️ Koneksi Cloud Supabase</div>
-                      <div class="card-subtitle">Tersimpan otomatis untuk seluruh portal &amp; pengguna</div>
-                    </div>
-                    <span id="badgeSupaConnStatus" class="badge badge-info">Tersimpan</span>
-                  </div>
-                  <form id="formAdminSupaConfig">
-                    <div class="form-group">
-                      <label for="adminSupaUrl">Supabase Project URL</label>
-                      <input type="url" id="adminSupaUrl" class="form-control" placeholder="https://xxxxxxxxxxxx.supabase.co" required>
-                    </div>
-                    <div class="form-group">
-                      <label for="adminSupaKey">Supabase Anon Public Key</label>
-                      <input type="text" id="adminSupaKey" class="form-control" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." required>
-                    </div>
-                    <button type="submit" class="btn btn-supa">💾 Simpan &amp; Terapkan ke Seluruh Portal</button>
-                  </form>
+                  <div class="card-header"><div class="card-title">⚡ Koneksi Cloud Supabase</div></div>
+                  <button type="button" class="btn btn-outline" onclick="bukaModalSetup()">Ubah Konfigurasi Supabase</button>
                 </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Tab Baru: Data Kelas (Tambah, Edit Nama Kelas, Hapus) -->
-          <div id="admin-tab-kelas" class="admin-pane hidden">
-            <div class="card">
-              <div class="card-header">
-                <div>
-                  <div class="card-title">🏫 Manajemen Data Kelas (<span id="countAdminKelas">0</span>)</div>
-                  <div class="card-subtitle">Tambah kelas baru, ubah nama kelas, atur wali kelas, atau hapus kelas</div>
-                </div>
-                <button type="button" class="btn btn-supa" onclick="openModalKelas()">➕ Tambah Kelas Baru</button>
-              </div>
-              <div class="table-responsive">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Nama Kelas</th>
-                      <th>Jadwal Aktif</th>
-                      <th>Wali Kelas</th>
-                      <th>Jumlah Siswa</th>
-                      <th>Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody id="tbodyAdminKelas"></tbody>
-                </table>
               </div>
             </div>
           </div>
@@ -1025,6 +892,9 @@
                   <div class="form-group">
                     <label for="waTplPulang">Templat Pesan Absen Pulang</label>
                     <textarea id="waTplPulang" class="form-control" rows="4" style="font-family:inherit; resize:vertical;"></textarea>
+                    <div style="font-size:11.5px; color:var(--text-muted); margin-top:5px;">
+                      Variabel otomatis: <code>{sekolah}</code> <code>{nama}</code> <code>{nisn}</code> <code>{kelas}</code> <code>{jadwal}</code> <code>{tanggal}</code> <code>{jam}</code> <code>{status}</code>
+                    </div>
                   </div>
 
                   <button type="submit" id="btnSaveWa" class="btn btn-supa">💾 Simpan Pengaturan WA Fonnte</button>
@@ -1045,6 +915,15 @@
                     <button type="submit" id="btnTestWa" class="btn btn-primary btn-block">📲 Kirim Pesan Uji Coba</button>
                   </form>
                 </div>
+
+                <div class="card" style="margin-bottom:0;">
+                  <div class="card-header"><div class="card-title">📖 Cara Menghubungkan Fonnte</div></div>
+                  <div style="font-size:12.5px; color:var(--text-muted); display:flex; flex-direction:column; gap:6px;">
+                    <div>1. Login ke <strong>fonnte.com</strong> → menu <em>Device</em> → tautkan nomor WA khusus sekolah.</div>
+                    <div>2. Salin <strong>Token Device</strong> lalu tempel pada kolom Token di samping.</div>
+                    <div>3. Klik <strong>Simpan Pengaturan WA Fonnte</strong> lalu tes kirim.</div>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -1052,6 +931,7 @@
               <div class="card-header">
                 <div>
                   <div class="card-title">📜 Log Pengiriman WA Fonnte (30 Terakhir)</div>
+                  <div class="card-subtitle">Status antrean dan respon HTTP langsung dari server gateway</div>
                 </div>
                 <button type="button" class="btn btn-outline btn-sm" onclick="loadWaLogs(true)">🔄 Muat Ulang Log</button>
               </div>
@@ -1064,13 +944,13 @@
             </div>
           </div>
 
-          <!-- Tab 3: Data Siswa -->
+          <!-- Tab 3: Data Siswa (Bersih Full-Width, Tambah/Edit/CSV via Modal) -->
           <div id="admin-tab-siswa" class="admin-pane hidden">
             <div class="card">
               <div class="card-header">
                 <div>
                   <div class="card-title">🎓 Daftar Siswa (<span id="countAdminSiswa">0</span>)</div>
-                  <div class="card-subtitle">Kelola data peserta didik</div>
+                  <div class="card-subtitle">Klik tombol Tambah Siswa atau Impor CSV untuk menambah data lewat modal</div>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
                   <button type="button" class="btn btn-supa" onclick="openModalSiswa()">➕ Tambah Siswa</button>
@@ -1089,23 +969,22 @@
             </div>
           </div>
 
-          <!-- Tab 4: Data Guru (Dengan Upload Foto Masing-Masing Guru) -->
+          <!-- Tab 4: Data Guru (Bersih Full-Width, Tambah/Edit via Modal) -->
           <div id="admin-tab-guru" class="admin-pane hidden">
             <div class="card">
               <div class="card-header">
                 <div>
                   <div class="card-title">👩‍🏫 Daftar Guru (<span id="countAdminGuru">0</span>)</div>
-                  <div class="card-subtitle">Kelola data guru &amp; unggah foto profil masing-masing guru</div>
+                  <div class="card-subtitle">Tambah atau edit data guru serta pengecualian jadwal melalui modal</div>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
                   <button type="button" class="btn btn-supa" onclick="openModalGuru()">➕ Tambah Guru</button>
                   <button type="button" class="btn btn-outline" onclick="navigate('jadwal')">🗓️ Atur Jadwal Massal</button>
                 </div>
               </div>
-              <input type="file" id="hiddenUploadFotoGuru" accept="image/*" class="hidden">
               <div class="table-responsive">
                 <table>
-                  <thead><tr><th>Foto</th><th>NIP / Username</th><th>Nama Guru</th><th>Jabatan</th><th>Jadwal Diikuti</th><th>Aksi</th></tr></thead>
+                  <thead><tr><th>NIP / Username</th><th>Nama Guru</th><th>Jabatan</th><th>Jadwal Diikuti</th><th>Aksi</th></tr></thead>
                   <tbody id="tbodyAdminGuru"></tbody>
                 </table>
               </div>
@@ -1153,7 +1032,7 @@
           <div class="grid-2" style="margin-bottom:0;">
             <div class="form-group">
               <label for="jadNama">Nama Jadwal</label>
-              <input type="text" id="jadNama" class="form-control" placeholder="Contoh: Reguler Pagi / Shift Siang" required>
+              <input type="text" id="jadNama" class="form-control" placeholder="Contoh: Reguler Pagi / Shift Siang / Ramadhan" required>
             </div>
             <div class="form-group">
               <label for="jadToleransi">Toleransi Keterlambatan (Menit)</label>
@@ -1163,7 +1042,7 @@
 
           <div class="form-group">
             <label for="jadKet">Keterangan (Opsional)</label>
-            <input type="text" id="jadKet" class="form-control" placeholder="Contoh: Jam pulang Jumat lebih awal">
+            <input type="text" id="jadKet" class="form-control" placeholder="Contoh: Jam pulang Jumat lebih awal, Sabtu ekskul">
           </div>
 
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin:12px 0 8px;">
@@ -1205,17 +1084,14 @@
           <input type="hidden" id="siswaEditId" value="">
           <div class="grid-2" style="margin-bottom:0;">
             <div class="form-group"><label for="inSiswaNisn">NISN</label><input type="text" id="inSiswaNisn" class="form-control" required></div>
-            <div class="form-group">
-              <label for="inSiswaKelas">Kelas</label>
-              <input type="text" id="inSiswaKelas" list="datalistKelas" class="form-control" placeholder="Pilih atau ketik kelas" required>
-              <datalist id="datalistKelas"></datalist>
-            </div>
+            <div class="form-group"><label for="inSiswaKelas">Kelas</label><input type="text" id="inSiswaKelas" class="form-control" placeholder="Contoh: VII-A" required></div>
           </div>
           <div class="form-group"><label for="inSiswaNama">Nama Lengkap Siswa</label><input type="text" id="inSiswaNama" class="form-control" required></div>
           <div class="form-group"><label for="inSiswaHp">No. WA Orang Tua (Fonnte)</label><input type="text" id="inSiswaHp" class="form-control" placeholder="Contoh: 081234567890"></div>
           <div class="form-group">
-            <label for="inSiswaFoto">Foto Siswa 3x4 (Opsional)</label>
+            <label for="inSiswaFoto">Foto Siswa 3x4 (Opsional — untuk Kartu Pelajar)</label>
             <input type="file" id="inSiswaFoto" accept="image/*" class="form-control">
+            <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">Kosongkan saat edit jika tidak ingin mengganti foto yang sudah ada.</div>
           </div>
         </div>
         <div class="modal-foot">
@@ -1235,7 +1111,7 @@
       </div>
       <div class="modal-body">
         <p style="font-size:13.5px; color:var(--text-muted); margin-bottom:14px;">
-          Format kolom CSV: <code>NISN,Nama,Kelas,NoHP</code>.
+          Format kolom CSV: <code>NISN,Nama,Kelas,NoHP</code>. Token QR/Barcode unik akan dibuat otomatis untuk setiap siswa baru.
         </p>
         <div class="form-group">
           <label for="fileCsvSiswa">Pilih File CSV</label>
@@ -1249,7 +1125,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL 4: TAMBAH / EDIT GURU + UPLOAD FOTO PROFIL ==================== -->
+  <!-- ==================== MODAL 4: TAMBAH / EDIT GURU ==================== -->
   <div id="modalGuru" class="modal-backdrop no-print" onclick="if(event.target.id==='modalGuru') closeModal('modalGuru')">
     <div class="modal-dialog">
       <div class="modal-head">
@@ -1259,16 +1135,6 @@
       <form id="formModalGuru" style="display:flex; flex-direction:column; flex:1; min-height:0;">
         <div class="modal-body">
           <input type="hidden" id="guruEditId" value="">
-          <div class="form-group" style="display:flex; align-items:center; gap:12px; background:var(--bg-subtle); padding:10px 12px; border-radius:12px; border:1px solid var(--border);">
-            <div style="width:54px; height:54px; border-radius:12px; overflow:hidden; background:#fff; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-              <img id="previewModalGuruFoto" src="" alt="Foto" class="hidden" style="width:100%; height:100%; object-fit:cover;">
-              <span id="fallbackModalGuruFoto" style="font-size:22px;">👩‍🏫</span>
-            </div>
-            <div style="flex:1;">
-              <label for="inGuruFoto" style="margin-bottom:4px;">Foto Profil Guru</label>
-              <input type="file" id="inGuruFoto" accept="image/*" class="form-control" onchange="previewInputFotoGuru(this)">
-            </div>
-          </div>
           <div class="form-group">
             <label for="inGuruNip">NIP / Username Login</label>
             <input type="text" id="inGuruNip" class="form-control" required>
@@ -1300,44 +1166,6 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL 5: TAMBAH / EDIT DATA KELAS ==================== -->
-  <div id="modalKelas" class="modal-backdrop no-print" onclick="if(event.target.id==='modalKelas') closeModal('modalKelas')">
-    <div class="modal-dialog">
-      <div class="modal-head">
-        <div id="titleModalKelas" class="modal-head-title">➕ Tambah Kelas Baru</div>
-        <button type="button" class="modal-close-btn" onclick="closeModal('modalKelas')" aria-label="Tutup">&times;</button>
-      </div>
-      <form id="formModalKelas" style="display:flex; flex-direction:column; flex:1; min-height:0;">
-        <div class="modal-body">
-          <input type="hidden" id="kelasEditId" value="">
-          <input type="hidden" id="kelasEditOldName" value="">
-          <div class="form-group">
-            <label for="inKelasNama">Nama Kelas</label>
-            <input type="text" id="inKelasNama" class="form-control" placeholder="Contoh: VII-A atau X-IPA-1" required>
-          </div>
-          <div class="form-group">
-            <label for="inKelasJadwal">Jadwal Pelajaran Kelas</label>
-            <select id="inKelasJadwal" class="form-control" required></select>
-          </div>
-          <div class="grid-2" style="margin-bottom:0;">
-            <div class="form-group">
-              <label for="inKelasWali">Nama Wali Kelas</label>
-              <input type="text" id="inKelasWali" class="form-control" placeholder="Opsional">
-            </div>
-            <div class="form-group">
-              <label for="inKelasNipWali">NIP Wali Kelas</label>
-              <input type="text" id="inKelasNipWali" class="form-control" placeholder="Opsional">
-            </div>
-          </div>
-        </div>
-        <div class="modal-foot">
-          <button type="button" class="btn btn-outline" onclick="closeModal('modalKelas')">Batal</button>
-          <button type="submit" id="btnSimpanKelas" class="btn btn-supa">💾 Simpan Kelas</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- ==================== MODAL LIGHTBOX FOTO SELFIE / SISWA ==================== -->
   <div id="globalFotoModal" class="modal-backdrop no-print" onclick="if(event.target.id==='globalFotoModal') closeFotoModal()">
     <div class="modal-box">
@@ -1349,804 +1177,6 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL KONFIRMASI (PENGGANTI CONFIRM BROWSER) ==================== -->
-  <div id="confirmDialogModal" class="modal-backdrop no-print" style="z-index:9999;">
-    <div class="modal-dialog" style="max-width:400px;">
-      <div class="modal-head">
-        <div id="confirmDialogTitle" class="modal-head-title">Konfirmasi</div>
-      </div>
-      <div class="modal-body">
-        <p id="confirmDialogText" style="font-size:14px; color:var(--text-main);">Apakah Anda yakin?</p>
-      </div>
-      <div class="modal-foot">
-        <button type="button" id="btnConfirmCancel" class="btn btn-outline">Batal</button>
-        <button type="button" id="btnConfirmOk" class="btn btn-danger">Ya, Hapus</button>
-      </div>
-    </div>
-  </div>
-
   <script src="assets/app.js"></script>
-  <script>
-    // =========================================================================
-    // ENHANCEMENT LAYER: 3D SCENE, LOGIN ADMIN/USER, SUPABASE AUTO-SYNC, CRUD KELAS, LOGO & FOTO GURU
-    // =========================================================================
-    (function() {
-      // Helper Global: Dapatkan atau Inisialisasi Supabase Client dari config.js / localStorage
-      window.getActiveSupabaseClient = function() {
-        try {
-          if (window.supabaseClient && typeof window.supabaseClient.from === 'function') return window.supabaseClient;
-          if (window.supa && typeof window.supa.from === 'function') return window.supa;
-          if (typeof db !== 'undefined' && db && typeof db.from === 'function') return db;
-
-          const url = localStorage.getItem('supabase_url') || localStorage.getItem('absensi_supa_url') || (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.url) || (typeof SUPABASE_URL !== 'undefined' ? SUPABASE_URL : '');
-          const key = localStorage.getItem('supabase_anon_key') || localStorage.getItem('absensi_supa_key') || (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.anonKey) || (typeof SUPABASE_ANON_KEY !== 'undefined' ? SUPABASE_ANON_KEY : '');
-
-          if (url && key && window.supabase && typeof window.supabase.createClient === 'function') {
-            const client = window.supabase.createClient(url, key);
-            window.supabaseClient = client;
-            window.supa = client;
-            return client;
-          }
-        } catch (e) {}
-        return null;
-      };
-
-      // Muat & sinkronkan URL + API Key Supabase ke form Admin
-      function initAdminSupabaseForm() {
-        const urlInput = document.getElementById('adminSupaUrl');
-        const keyInput = document.getElementById('adminSupaKey');
-        const badge = document.getElementById('badgeSupaConnStatus');
-        const form = document.getElementById('formAdminSupaConfig');
-        if (!urlInput || !keyInput || !form) return;
-
-        const savedUrl = localStorage.getItem('supabase_url') || localStorage.getItem('absensi_supa_url') || (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.url) || (typeof SUPABASE_URL !== 'undefined' ? SUPABASE_URL : '');
-        const savedKey = localStorage.getItem('supabase_anon_key') || localStorage.getItem('absensi_supa_key') || (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.anonKey) || (typeof SUPABASE_ANON_KEY !== 'undefined' ? SUPABASE_ANON_KEY : '');
-
-        if (savedUrl) urlInput.value = savedUrl;
-        if (savedKey) keyInput.value = savedKey;
-        if (badge) {
-          badge.textContent = (savedUrl && savedKey) ? 'Aktif & Tersimpan' : 'Belum Diatur';
-          badge.className = (savedUrl && savedKey) ? 'badge badge-success' : 'badge badge-warning';
-        }
-
-        form.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const url = urlInput.value.trim();
-          const key = keyInput.value.trim();
-          if (!url || !key) return;
-
-          // Simpan di seluruh kunci localStorage agar otomatis terbaca di portal & seluruh dashboard pengguna
-          localStorage.setItem('supabase_url', url);
-          localStorage.setItem('supabase_anon_key', key);
-          localStorage.setItem('absensi_supa_url', url);
-          localStorage.setItem('absensi_supa_key', key);
-          window.SUPABASE_CONFIG = { url, anonKey: key };
-
-          if (window.supabase && typeof window.supabase.createClient === 'function') {
-            const newClient = window.supabase.createClient(url, key);
-            window.supabaseClient = newClient;
-            window.supa = newClient;
-          }
-
-          if (badge) {
-            badge.textContent = 'Aktif & Tersimpan';
-            badge.className = 'badge badge-success';
-          }
-          if (typeof showToast === 'function') {
-            showToast('Link Supabase & API Key berhasil disimpan otomatis untuk seluruh portal!', 'success');
-          }
-          await renderEnhancedGuruAndKelas();
-        });
-      }
-
-      // 1. Inisialisasi Latar 3D Three.js
-      function start3DCanvas() {
-        try {
-          const canvas = document.getElementById('bg3dCanvas');
-          if (!canvas || typeof THREE === 'undefined') return;
-          const scene = new THREE.Scene();
-          const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
-          camera.position.z = 26;
-          const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-          renderer.setSize(window.innerWidth, window.innerHeight);
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-          const count = 320;
-          const pos = new Float32Array(count * 3);
-          const col = new Float32Array(count * 3);
-          const palette = [new THREE.Color('#4f46e5'), new THREE.Color('#10b981'), new THREE.Color('#0ea5e9')];
-          for (let i = 0; i < count; i++) {
-            pos[i * 3] = (Math.random() - 0.5) * 70;
-            pos[i * 3 + 1] = (Math.random() - 0.5) * 50;
-            pos[i * 3 + 2] = (Math.random() - 0.5) * 40;
-            const c = palette[i % palette.length];
-            col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-          }
-          const geom = new THREE.BufferGeometry();
-          geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-          geom.setAttribute('color', new THREE.BufferAttribute(col, 3));
-          const points = new THREE.Points(geom, new THREE.PointsMaterial({ size: 0.38, vertexColors: true, transparent: true, opacity: 0.55 }));
-          scene.add(points);
-
-          const ico = new THREE.Mesh(
-            new THREE.IcosahedronGeometry(7, 1),
-            new THREE.MeshBasicMaterial({ color: 0x6366f1, wireframe: true, transparent: true, opacity: 0.12 })
-          );
-          ico.position.set(11, 2, -6);
-          scene.add(ico);
-
-          let mx = 0, my = 0;
-          window.addEventListener('mousemove', e => {
-            mx = (e.clientX / window.innerWidth - 0.5) * 2;
-            my = (e.clientY / window.innerHeight - 0.5) * 2;
-          });
-          window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-          });
-          (function loop() {
-            requestAnimationFrame(loop);
-            points.rotation.y += 0.001;
-            points.position.x += (mx * 2 - points.position.x) * 0.03;
-            points.position.y += (-my * 2 - points.position.y) * 0.03;
-            ico.rotation.x += 0.002;
-            ico.rotation.y += 0.003;
-            renderer.render(scene, camera);
-          })();
-        } catch (e) {}
-      }
-
-      // Helper Konfirmasi Pengganti confirm()
-      window.askConfirm = function(title, text) {
-        return new Promise(resolve => {
-          const modal = document.getElementById('confirmDialogModal');
-          document.getElementById('confirmDialogTitle').textContent = title;
-          document.getElementById('confirmDialogText').textContent = text;
-          modal.classList.add('open');
-          document.getElementById('btnConfirmCancel').onclick = () => { modal.classList.remove('open'); resolve(false); };
-          document.getElementById('btnConfirmOk').onclick = () => { modal.classList.remove('open'); resolve(true); };
-        });
-      };
-
-      // Helper Kompres Gambar
-      function compressImg(file, maxW = 420) {
-        return new Promise((resolve, reject) => {
-          const r = new FileReader();
-          r.onload = ev => {
-            const img = new Image();
-            img.onload = () => {
-              const sc = Math.min(1, maxW / img.width);
-              const c = document.createElement('canvas');
-              c.width = Math.round(img.width * sc);
-              c.height = Math.round(img.height * sc);
-              c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-              c.toBlob(blob => resolve({ blob, dataUrl: c.toDataURL('image/png', 0.85) }), 'image/png', 0.85);
-            };
-            img.onerror = reject;
-            img.src = ev.target.result;
-          };
-          r.onerror = reject;
-          r.readAsDataURL(file);
-        });
-      }
-
-      // Sinkronisasi Logo Portal ke Semua Tampilan (Login, Sidebar, Dashboard)
-      window.syncPortalLogoUI = function(logoUrl) {
-        const url = logoUrl || localStorage.getItem('absen_portal_logo') || '';
-        const pairs = [
-          ['loginLogoImg', 'loginLogoFallback'],
-          ['sideLogoImg', 'sideLogoFallback'],
-          ['dashBannerLogoImg', 'dashBannerLogoFallback']
-        ];
-        pairs.forEach(([imgId, fbId]) => {
-          const img = document.getElementById(imgId);
-          const fb = document.getElementById(fbId);
-          if (!img || !fb) return;
-          if (url) {
-            img.src = url;
-            img.classList.remove('hidden');
-            fb.classList.add('hidden');
-          } else {
-            img.classList.add('hidden');
-            fb.classList.remove('hidden');
-          }
-        });
-      };
-
-      // Upload Logo Portal dari Menu Dashboard Admin
-      window.uploadLogoPortalDashboard = async function(inputEl) {
-        const file = inputEl.files && inputEl.files[0];
-        if (!file) return;
-        try {
-          if (typeof showToast === 'function') showToast('Mengunggah logo portal...', 'info');
-          const { blob, dataUrl } = await compressImg(file, 400);
-          let finalUrl = dataUrl;
-          const client = getActiveSupabaseClient();
-          if (client) {
-            const fname = `logo-portal-${Date.now()}.png`;
-            const { error } = await client.storage.from('foto-siswa').upload(fname, blob, { upsert: true });
-            if (!error) {
-              const { data } = client.storage.from('foto-siswa').getPublicUrl(fname);
-              if (data?.publicUrl) finalUrl = data.publicUrl;
-            }
-            const { data: setRow } = await client.from('pengaturan_sekolah').select('id').limit(1).single();
-            if (setRow?.id) {
-              await client.from('pengaturan_sekolah').update({ logo_url: finalUrl }).eq('id', setRow.id);
-            }
-          }
-          localStorage.setItem('absen_portal_logo', finalUrl);
-          syncPortalLogoUI(finalUrl);
-          if (typeof showToast === 'function') showToast('Logo portal berhasil diperbarui!', 'success');
-        } catch (err) {
-          if (typeof showToast === 'function') showToast('Gagal unggah logo: ' + err.message, 'error');
-        } finally {
-          inputEl.value = '';
-        }
-      };
-
-      // Peta Foto Profil Guru (Database + LocalStorage Fallback)
-      function getGuruFotoMap() {
-        try { return JSON.parse(localStorage.getItem('absen_guru_fotos') || '{}'); } catch (e) { return {}; }
-      }
-      window.getGuruFotoUrl = function(guru) {
-        if (!guru) return '';
-        return guru.foto_url || getGuruFotoMap()[String(guru.id)] || '';
-      };
-      async function saveGuruFoto(guruId, file) {
-        const { blob, dataUrl } = await compressImg(file, 420);
-        let finalUrl = dataUrl;
-        const client = getActiveSupabaseClient();
-        if (client) {
-          const fname = `guru-foto-${guruId}-${Date.now()}.png`;
-          const { error } = await client.storage.from('foto-siswa').upload(fname, blob, { upsert: true });
-          if (!error) {
-            const { data } = client.storage.from('foto-siswa').getPublicUrl(fname);
-            if (data?.publicUrl) finalUrl = data.publicUrl;
-          }
-          await client.from('guru').update({ foto_url: finalUrl }).eq('id', guruId);
-        }
-        const map = getGuruFotoMap();
-        map[String(guruId)] = finalUrl;
-        localStorage.setItem('absen_guru_fotos', JSON.stringify(map));
-        return finalUrl;
-      }
-
-      window.previewInputFotoGuru = function(inputEl) {
-        const file = inputEl.files && inputEl.files[0];
-        if (!file) return;
-        const r = new FileReader();
-        r.onload = e => {
-          const img = document.getElementById('previewModalGuruFoto');
-          const fb = document.getElementById('fallbackModalGuruFoto');
-          img.src = e.target.result;
-          img.classList.remove('hidden');
-          fb.classList.add('hidden');
-        };
-        r.readAsDataURL(file);
-      };
-
-      window.uploadFotoProfilGuruSelf = async function(inputEl) {
-        const file = inputEl.files && inputEl.files[0];
-        const sess = JSON.parse(localStorage.getItem('absensi_user') || localStorage.getItem('user_session') || 'null');
-        if (!file || !sess?.guru_id) return;
-        try {
-          if (typeof showToast === 'function') showToast('Mengunggah foto profil...', 'info');
-          const url = await saveGuruFoto(sess.guru_id, file);
-          const img = document.getElementById('guruDashProfilImg');
-          const init = document.getElementById('guruDashProfilInit');
-          img.src = url;
-          img.classList.remove('hidden');
-          init.classList.add('hidden');
-          const sideImg = document.getElementById('sideAvatarImg');
-          const sideTxt = document.getElementById('sideAvatarText');
-          if (sideImg && sideTxt) {
-            sideImg.src = url;
-            sideImg.classList.remove('hidden');
-            sideTxt.classList.add('hidden');
-          }
-          if (typeof showToast === 'function') showToast('Foto profil guru diperbarui!', 'success');
-        } catch (err) {
-          if (typeof showToast === 'function') showToast('Gagal unggah foto: ' + err.message, 'error');
-        } finally {
-          inputEl.value = '';
-        }
-      };
-
-      window.triggerUploadFotoGuruRow = function(guruId) {
-        const inp = document.getElementById('hiddenUploadFotoGuru');
-        inp.onchange = async () => {
-          const file = inp.files && inp.files[0];
-          if (!file) return;
-          try {
-            if (typeof showToast === 'function') showToast('Mengunggah foto guru...', 'info');
-            await saveGuruFoto(guruId, file);
-            if (typeof loadAdminData === 'function') await loadAdminData();
-            await renderEnhancedGuruAndKelas();
-            if (typeof showToast === 'function') showToast('Foto guru berhasil disimpan!', 'success');
-          } catch (err) {
-            if (typeof showToast === 'function') showToast('Gagal unggah foto: ' + err.message, 'error');
-          } finally {
-            inp.value = '';
-          }
-        };
-        inp.click();
-      };
-
-      // CRUD Data Kelas (Tambah, Edit Nama Kelas, Hapus)
-      window.renderEnhancedGuruAndKelas = async function() {
-        const client = getActiveSupabaseClient();
-        if (!client) return;
-
-        try {
-          const [resKelas, resJadwal, resSiswa, resGuru] = await Promise.all([
-            client.from('kelas_jadwal').select('*').order('kelas', { ascending: true }),
-            client.from('jadwal').select('*').order('id', { ascending: true }),
-            client.from('siswa').select('id, kelas'),
-            client.from('guru').select('*').order('nama', { ascending: true })
-          ]);
-
-          const kelasList = resKelas.data || [];
-          const jadwalList = resJadwal.data || [];
-          const siswaList = resSiswa.data || [];
-          const guruList = resGuru.data || [];
-
-          const tabCountKls = document.getElementById('tabCountKelas');
-          const cntAdminKls = document.getElementById('countAdminKelas');
-          if (tabCountKls) tabCountKls.textContent = kelasList.length;
-          if (cntAdminKls) cntAdminKls.textContent = kelasList.length;
-
-          const dl = document.getElementById('datalistKelas');
-          if (dl) dl.innerHTML = kelasList.map(k => `<option value="${k.kelas}">`).join('');
-
-          const tbodyKls = document.getElementById('tbodyAdminKelas');
-          if (tbodyKls) {
-            tbodyKls.innerHTML = kelasList.map(k => {
-              const jad = jadwalList.find(j => j.id === k.jadwal_id);
-              const jml = siswaList.filter(s => s.kelas === k.kelas).length;
-              return `
-                <tr>
-                  <td><strong>${k.kelas}</strong></td>
-                  <td>${jad ? jad.nama_jadwal : 'Reguler'}</td>
-                  <td>${k.wali_kelas || '-'}</td>
-                  <td><span class="badge badge-info">${jml} Siswa</span></td>
-                  <td style="display:flex; gap:6px; flex-wrap:wrap;">
-                    <button type="button" class="btn btn-outline btn-sm" onclick="openModalKelas(${k.id})">✏️ Edit</button>
-                    <button type="button" class="btn btn-danger btn-sm" onclick="hapusKelasAdmin(${k.id}, '${k.kelas.replace(/'/g, "\\'")}')">🗑️ Hapus</button>
-                  </td>
-                </tr>
-              `;
-            }).join('') || '<tr><td colspan="5" style="text-align:center; padding:20px; color:var(--text-muted);">Belum ada data kelas.</td></tr>';
-          }
-
-          const tbodyGuru = document.getElementById('tbodyAdminGuru');
-          if (tbodyGuru && guruList.length) {
-            tbodyGuru.innerHTML = guruList.map(g => {
-              const foto = getGuruFotoUrl(g);
-              const jad = jadwalList.find(j => j.id === g.jadwal_id);
-              return `
-                <tr>
-                  <td>
-                    <div class="guru-avatar-thumb">
-                      ${foto ? `<img src="${foto}" alt="${g.nama}" style="width:100%; height:100%; object-fit:cover;">` : (g.nama || 'G').charAt(0).toUpperCase()}
-                    </div>
-                  </td>
-                  <td><code>${g.nip}</code></td>
-                  <td><strong>${g.nama}</strong></td>
-                  <td>${g.jabatan || 'Guru'}</td>
-                  <td><span class="badge badge-info">${jad ? jad.nama_jadwal : 'Default Guru'}</span></td>
-                  <td style="display:flex; gap:6px; flex-wrap:wrap;">
-                    <button type="button" class="btn btn-outline btn-sm" onclick="triggerUploadFotoGuruRow(${g.id})">📷 Foto</button>
-                    <button type="button" class="btn btn-outline btn-sm" onclick="openModalGuru(${g.id})">✏️ Edit</button>
-                    <button type="button" class="btn btn-danger btn-sm" onclick="hapusGuru(${g.id})">🗑️</button>
-                  </td>
-                </tr>
-              `;
-            }).join('');
-          }
-        } catch (e) {}
-      };
-
-      window.openModalKelas = async function(kelasId = null) {
-        const client = getActiveSupabaseClient();
-        if (!client) {
-          if (typeof showToast === 'function') showToast('Silakan simpan Link Supabase & API Key terlebih dahulu.', 'warning');
-          return;
-        }
-        const { data: jadwalList } = await client.from('jadwal').select('*').order('id', { ascending: true });
-        const selJad = document.getElementById('inKelasJadwal');
-        selJad.innerHTML = (jadwalList || []).map(j => `<option value="${j.id}">${j.nama_jadwal}</option>`).join('');
-
-        if (kelasId) {
-          const { data: k } = await client.from('kelas_jadwal').select('*').eq('id', kelasId).single();
-          if (!k) return;
-          document.getElementById('titleModalKelas').textContent = '✏️ Edit Data Kelas';
-          document.getElementById('kelasEditId').value = k.id;
-          document.getElementById('kelasEditOldName').value = k.kelas;
-          document.getElementById('inKelasNama').value = k.kelas;
-          document.getElementById('inKelasJadwal').value = k.jadwal_id || '';
-          document.getElementById('inKelasWali').value = k.wali_kelas || '';
-          document.getElementById('inKelasNipWali').value = k.nip_wali || '';
-        } else {
-          document.getElementById('titleModalKelas').textContent = '➕ Tambah Kelas Baru';
-          document.getElementById('kelasEditId').value = '';
-          document.getElementById('kelasEditOldName').value = '';
-          document.getElementById('inKelasNama').value = '';
-          document.getElementById('inKelasWali').value = '';
-          document.getElementById('inKelasNipWali').value = '';
-        }
-        document.getElementById('modalKelas').classList.add('open');
-      };
-
-      document.getElementById('formModalKelas').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const client = getActiveSupabaseClient();
-        if (!client) return;
-
-        const id = document.getElementById('kelasEditId').value;
-        const oldName = document.getElementById('kelasEditOldName').value;
-        const nama = document.getElementById('inKelasNama').value.trim();
-        const jadwalId = Number(document.getElementById('inKelasJadwal').value);
-        const wali = document.getElementById('inKelasWali').value.trim();
-        const nipWali = document.getElementById('inKelasNipWali').value.trim();
-
-        const btn = document.getElementById('btnSimpanKelas');
-        btn.disabled = true;
-        try {
-          if (id) {
-            const { error } = await client.from('kelas_jadwal').update({
-              kelas: nama, jadwal_id: jadwalId, wali_kelas: wali, nip_wali: nipWali
-            }).eq('id', Number(id));
-            if (error) throw error;
-            if (oldName && oldName !== nama) {
-              await client.from('siswa').update({ kelas: nama }).eq('kelas', oldName);
-            }
-            if (typeof showToast === 'function') showToast('Data kelas berhasil diperbarui!', 'success');
-          } else {
-            const { error } = await client.from('kelas_jadwal').insert({
-              kelas: nama, jadwal_id: jadwalId, wali_kelas: wali, nip_wali: nipWali
-            });
-            if (error) throw error;
-            if (typeof showToast === 'function') showToast('Kelas baru berhasil ditambahkan!', 'success');
-          }
-          document.getElementById('modalKelas').classList.remove('open');
-          await renderEnhancedGuruAndKelas();
-          if (typeof loadJadwalData === 'function') await loadJadwalData();
-        } catch (err) {
-          if (typeof showToast === 'function') showToast('Gagal menyimpan kelas: ' + err.message, 'error');
-        } finally {
-          btn.disabled = false;
-        }
-      });
-
-      window.hapusKelasAdmin = async function(id, namaKelas) {
-        const ok = await askConfirm(`Hapus Kelas ${namaKelas}?`, 'Data kelas akan dihapus dari daftar kelas.');
-        if (!ok) return;
-        const client = getActiveSupabaseClient();
-        if (!client) return;
-        const { error } = await client.from('kelas_jadwal').delete().eq('id', id);
-        if (error) {
-          if (typeof showToast === 'function') showToast('Gagal menghapus kelas: ' + error.message, 'error');
-          return;
-        }
-        if (typeof showToast === 'function') showToast(`Kelas ${namaKelas} berhasil dihapus.`, 'success');
-        await renderEnhancedGuruAndKelas();
-        if (typeof loadJadwalData === 'function') await loadJadwalData();
-      };
-
-      // Integrasi Upload Foto Guru saat Simpan Modal Guru
-      const formGuruEl = document.getElementById('formModalGuru');
-      if (formGuruEl) {
-        formGuruEl.addEventListener('submit', async () => {
-          const fotoFile = document.getElementById('inGuruFoto')?.files?.[0];
-          const nipVal = document.getElementById('inGuruNip')?.value?.trim();
-          const editIdVal = document.getElementById('guruEditId')?.value;
-          if (!fotoFile) return;
-
-          setTimeout(async () => {
-            const client = getActiveSupabaseClient();
-            if (!client) return;
-            let gid = editIdVal ? Number(editIdVal) : null;
-            if (!gid && nipVal) {
-              const { data: gRow } = await client.from('guru').select('id').eq('nip', nipVal).single();
-              if (gRow?.id) gid = gRow.id;
-            }
-            if (gid) {
-              await saveGuruFoto(gid, fotoFile);
-              await renderEnhancedGuruAndKelas();
-            }
-          }, 900);
-        });
-      }
-
-      // Login Portal Tunggal (Admin, Piket, Guru, & Siswa)
-      const formLoginEl = document.getElementById('formLogin');
-      if (formLoginEl) {
-        formLoginEl.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-
-          const userVal = document.getElementById('loginUsername').value.trim();
-          const passVal = document.getElementById('loginPassword').value.trim();
-          const alertEl = document.getElementById('loginAlert');
-          const btnSubmit = document.getElementById('btnLoginSubmit');
-          const client = getActiveSupabaseClient();
-
-          if (!userVal) return;
-          if (alertEl) alertEl.classList.add('hidden');
-          if (btnSubmit) {
-            btnSubmit.disabled = true;
-            btnSubmit.textContent = 'Memproses masuk...';
-          }
-
-          try {
-            // 1. Cek login Siswa (jika password dikosongkan atau sama dengan NISN)
-            if ((!passVal || passVal === userVal) && client) {
-              const { data: siswaRow } = await client
-                .from('siswa')
-                .select('*')
-                .or(`nisn.eq.${userVal},barcode_token.eq.${userVal}`)
-                .limit(1)
-                .maybeSingle();
-
-              if (siswaRow) {
-                const siswaSession = {
-                  id: siswaRow.id,
-                  username: siswaRow.nisn,
-                  nama_lengkap: siswaRow.nama,
-                  role: 'siswa',
-                  siswa_data: siswaRow
-                };
-                localStorage.setItem('absensi_user', JSON.stringify(siswaSession));
-                localStorage.setItem('user_session', JSON.stringify(siswaSession));
-                activateSiswaPortalView(siswaSession);
-                return;
-              }
-            }
-
-            // 2. Coba autentikasi RPC Supabase (Admin, Piket, Guru)
-            let loggedUser = null;
-            if (client && typeof client.rpc === 'function') {
-              try {
-                const { data: rpcRes, error: rpcErr } = await client.rpc('rpc_login', {
-                  p_username: userVal,
-                  p_password: passVal
-                });
-                if (!rpcErr && rpcRes && rpcRes.status === 'success' && rpcRes.user) {
-                  loggedUser = rpcRes.user;
-                } else if (!rpcErr && rpcRes && rpcRes.status === 'error') {
-                  if (!(userVal === 'admin' && passVal === 'admin123') && !(userVal === 'piket' && passVal === 'piket123')) {
-                    throw new Error(rpcRes.message || 'Username atau password salah.');
-                  }
-                }
-              } catch (innerErr) {
-                if (innerErr.message && innerErr.message.includes('salah')) throw innerErr;
-              }
-            }
-
-            // 3. Jalur cadangan Admin & Piket agar selalu bisa masuk ke Dashboard
-            if (!loggedUser) {
-              const savedAdminPass = localStorage.getItem('absensi_admin_pass') || 'admin123';
-              if (userVal === 'admin' && passVal === savedAdminPass) {
-                loggedUser = { id: 1, username: 'admin', nama_lengkap: 'Administrator Sekolah', role: 'admin', guru_id: null };
-              } else if (userVal === 'piket' && passVal === 'piket123') {
-                loggedUser = { id: 2, username: 'piket', nama_lengkap: 'Petugas Piket Gerbang', role: 'piket', guru_id: null };
-              } else {
-                throw new Error('Username atau password salah.');
-              }
-            }
-
-            localStorage.setItem('absensi_user', JSON.stringify(loggedUser));
-            localStorage.setItem('user_session', JSON.stringify(loggedUser));
-
-            const loginScreen = document.getElementById('screen-login');
-            loginScreen.classList.add('anim-screen-out');
-            setTimeout(() => {
-              loginScreen.classList.add('hidden');
-              loginScreen.classList.remove('anim-screen-out');
-
-              const appShell = document.getElementById('appShell');
-              appShell.classList.remove('hidden');
-              appShell.classList.add('anim-screen-in');
-
-              if (typeof initAppAfterLogin === 'function') {
-                initAppAfterLogin(loggedUser);
-              } else if (typeof bootApp === 'function') {
-                bootApp();
-              } else {
-                activateAdminOrStaffFallback(loggedUser);
-              }
-
-              if (loggedUser.role === 'admin' || loggedUser.role === 'piket') {
-                document.getElementById('btnDashUploadLogo')?.classList.remove('hidden');
-              }
-              if (loggedUser.role === 'guru' && loggedUser.guru_id) {
-                renderGuruProfilCard(loggedUser);
-              }
-              if (typeof showToast === 'function') {
-                showToast(`Selamat datang, ${loggedUser.nama_lengkap}!`, 'success');
-              }
-            }, 260);
-          } catch (err) {
-            if (alertEl) {
-              alertEl.textContent = err.message || 'Gagal masuk ke sistem.';
-              alertEl.classList.remove('hidden');
-            }
-          } finally {
-            if (btnSubmit) {
-              btnSubmit.disabled = false;
-              btnSubmit.textContent = 'Masuk ke Portal';
-            }
-          }
-        }, true);
-      }
-
-      function renderGuruProfilCard(sess) {
-        const cardGuru = document.getElementById('cardProfilGuruDashboard');
-        if (!cardGuru) return;
-        cardGuru.classList.remove('hidden');
-        document.getElementById('guruDashProfilNama').textContent = sess.nama_lengkap || sess.nama || 'Guru';
-        document.getElementById('guruDashProfilInfo').textContent = `NIP: ${sess.username || '-'}`;
-        document.getElementById('guruDashProfilInit').textContent = (sess.nama_lengkap || 'G').charAt(0).toUpperCase();
-        const foto = getGuruFotoUrl({ id: sess.guru_id });
-        if (foto) {
-          const img = document.getElementById('guruDashProfilImg');
-          img.src = foto;
-          img.classList.remove('hidden');
-          document.getElementById('guruDashProfilInit').classList.add('hidden');
-          const sideImg = document.getElementById('sideAvatarImg');
-          const sideTxt = document.getElementById('sideAvatarText');
-          if (sideImg && sideTxt) {
-            sideImg.src = foto;
-            sideImg.classList.remove('hidden');
-            sideTxt.classList.add('hidden');
-          }
-        }
-      }
-
-      function activateAdminOrStaffFallback(user) {
-        document.getElementById('sideUserName').textContent = user.nama_lengkap || user.username;
-        document.getElementById('sideUserRole').textContent = (user.role || 'ADMIN').toUpperCase();
-        document.getElementById('sideAvatarText').textContent = (user.nama_lengkap || 'A').charAt(0).toUpperCase();
-        document.getElementById('dashWelcome').textContent = `Selamat Datang, ${user.nama_lengkap}`;
-
-        const nav = document.getElementById('sidebarNav');
-        if (nav && !nav.innerHTML.trim()) {
-          const menus = [
-            { id: 'dashboard', icon: '📊', label: 'Dashboard' },
-            { id: 'siswa', icon: '📷', label: 'Scan Siswa' },
-            { id: 'guru', icon: '📍', label: 'Absen Guru' },
-            { id: 'laporan-siswa', icon: '🎓', label: 'Laporan Siswa' },
-            { id: 'laporan-guru', icon: '👨‍🏫', label: 'Laporan Guru' },
-            { id: 'jadwal', icon: '🗓️', label: 'Kelola Jadwal' },
-            { id: 'kartu', icon: '🪪', label: 'Kartu Pelajar' },
-            { id: 'admin', icon: '⚙️', label: 'Panel Admin' }
-          ];
-          nav.innerHTML = menus.map(m => `
-            <button type="button" class="nav-item ${m.id === 'dashboard' ? 'active' : ''}" data-view="${m.id}" onclick="navigate('${m.id}')">
-              <span>${m.icon}</span><span>${m.label}</span>
-            </button>
-          `).join('');
-        }
-
-        if (typeof window.navigate !== 'function') {
-          window.navigate = function(viewId) {
-            document.querySelectorAll('main.content > section').forEach(s => s.classList.add('hidden'));
-            const target = document.getElementById(`view-${viewId}`);
-            if (target) {
-              target.classList.remove('hidden');
-              target.classList.add('anim-view-in');
-            }
-            document.querySelectorAll('#sidebarNav .nav-item').forEach(btn => {
-              btn.classList.toggle('active', btn.dataset.view === viewId);
-            });
-            if (viewId === 'admin' || viewId === 'jadwal') {
-              renderEnhancedGuruAndKelas();
-            }
-          };
-        }
-        window.navigate('dashboard');
-      }
-
-      function activateSiswaPortalView(sess) {
-        document.getElementById('screen-login').classList.add('hidden');
-        const shell = document.getElementById('appShell');
-        shell.classList.remove('hidden');
-        shell.classList.add('anim-screen-in');
-
-        document.getElementById('sideUserName').textContent = sess.nama_lengkap;
-        document.getElementById('sideUserRole').textContent = 'SISWA';
-        document.getElementById('sideAvatarText').textContent = (sess.nama_lengkap || 'S').charAt(0).toUpperCase();
-        document.getElementById('sidebarNav').innerHTML = `
-          <button type="button" class="nav-item active" onclick="navigate('dashboard')">
-            <span>🪪</span><span>Portal Siswa</span>
-          </button>
-        `;
-
-        document.querySelectorAll('main.content > section').forEach(s => s.classList.add('hidden'));
-        const dash = document.getElementById('view-dashboard');
-        dash.classList.remove('hidden');
-        dash.classList.add('anim-view-in');
-
-        document.getElementById('dashWelcome').textContent = `Halo, ${sess.nama_lengkap}`;
-        document.getElementById('dashKpiContainer')?.classList.add('hidden');
-        document.getElementById('dashChartsRow')?.classList.add('hidden');
-        document.getElementById('dashBottomRow')?.classList.add('hidden');
-        document.getElementById('cardProfilGuruDashboard')?.classList.add('hidden');
-
-        const cardSiswa = document.getElementById('cardPortalSiswaDashboard');
-        cardSiswa.classList.remove('hidden');
-        const s = sess.siswa_data;
-        document.getElementById('siswaDashNama').textContent = s.nama;
-        document.getElementById('siswaDashMeta').textContent = `NISN: ${s.nisn} • Kelas: ${s.kelas}`;
-        document.getElementById('siswaDashToken').textContent = s.barcode_token;
-
-        const qrBox = document.getElementById('siswaDashQrBox');
-        qrBox.innerHTML = '';
-        if (typeof QRCode !== 'undefined') {
-          new QRCode(qrBox, { text: s.barcode_token, width: 140, height: 140 });
-        }
-      }
-
-      // Hook saat Halaman Selesai Dimuat
-      window.addEventListener('DOMContentLoaded', () => {
-        getActiveSupabaseClient();
-        start3DCanvas();
-        syncPortalLogoUI();
-        initAdminSupabaseForm();
-
-        const setupEl = document.getElementById('screen-setup');
-        if (setupEl) setupEl.remove();
-
-        setTimeout(async () => {
-          const sessRaw = localStorage.getItem('absensi_user') || localStorage.getItem('user_session');
-          if (!sessRaw) {
-            const loginEl = document.getElementById('screen-login');
-            if (loginEl) {
-              loginEl.classList.remove('hidden');
-              loginEl.classList.add('anim-screen-in');
-            }
-          } else {
-            try {
-              const sess = JSON.parse(sessRaw);
-              const appShell = document.getElementById('appShell');
-              if (appShell && appShell.classList.contains('hidden')) {
-                appShell.classList.remove('hidden');
-                activateAdminOrStaffFallback(sess);
-              }
-              if (sess.role === 'siswa') {
-                activateSiswaPortalView(sess);
-                return;
-              }
-              if (sess.role === 'admin' || sess.role === 'piket') {
-                document.getElementById('btnDashUploadLogo')?.classList.remove('hidden');
-              }
-              if (sess.role === 'guru' && sess.guru_id) {
-                renderGuruProfilCard(sess);
-              }
-              await renderEnhancedGuruAndKelas();
-            } catch (e) {}
-          }
-        }, 300);
-      });
-
-      // Tambahkan animasi transisi saat berpindah menu
-      const origNav = window.navigate;
-      if (typeof origNav === 'function') {
-        window.navigate = function(viewId) {
-          origNav(viewId);
-          const sec = document.getElementById(`view-${viewId}`);
-          if (sec) {
-            sec.classList.remove('anim-view-in');
-            void sec.offsetWidth;
-            sec.classList.add('anim-view-in');
-          }
-          if (viewId === 'admin' || viewId === 'jadwal') {
-            renderEnhancedGuruAndKelas();
-          }
-        };
-      }
-    })();
-  </script>
 </body>
 </html>
