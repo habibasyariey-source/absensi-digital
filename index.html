@@ -906,6 +906,27 @@
                     <button type="submit" class="btn btn-warning">Perbarui Password</button>
                   </form>
                 </div>
+
+                <div class="card" style="margin-bottom:0;">
+                  <div class="card-header">
+                    <div>
+                      <div class="card-title">☁️ Koneksi Cloud Supabase</div>
+                      <div class="card-subtitle">Tersimpan otomatis untuk seluruh portal &amp; pengguna</div>
+                    </div>
+                    <span id="badgeSupaConnStatus" class="badge badge-info">Tersimpan</span>
+                  </div>
+                  <form id="formAdminSupaConfig">
+                    <div class="form-group">
+                      <label for="adminSupaUrl">Supabase Project URL</label>
+                      <input type="url" id="adminSupaUrl" class="form-control" placeholder="https://xxxxxxxxxxxx.supabase.co" required>
+                    </div>
+                    <div class="form-group">
+                      <label for="adminSupaKey">Supabase Anon Public Key</label>
+                      <input type="text" id="adminSupaKey" class="form-control" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." required>
+                    </div>
+                    <button type="submit" class="btn btn-supa">💾 Simpan &amp; Terapkan ke Seluruh Portal</button>
+                  </form>
+                </div>
               </div>
             </div>
           </div>
@@ -1347,9 +1368,77 @@
   <script src="assets/app.js"></script>
   <script>
     // =========================================================================
-    // ENHANCEMENT LAYER: 3D SCENE, LOGIN PORTAL TUNGGAL, CRUD KELAS, LOGO DASHBOARD, FOTO GURU
+    // ENHANCEMENT LAYER: 3D SCENE, LOGIN ADMIN/USER, SUPABASE AUTO-SYNC, CRUD KELAS, LOGO & FOTO GURU
     // =========================================================================
     (function() {
+      // Helper Global: Dapatkan atau Inisialisasi Supabase Client dari config.js / localStorage
+      window.getActiveSupabaseClient = function() {
+        try {
+          if (window.supabaseClient && typeof window.supabaseClient.from === 'function') return window.supabaseClient;
+          if (window.supa && typeof window.supa.from === 'function') return window.supa;
+          if (typeof db !== 'undefined' && db && typeof db.from === 'function') return db;
+
+          const url = localStorage.getItem('supabase_url') || localStorage.getItem('absensi_supa_url') || (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.url) || (typeof SUPABASE_URL !== 'undefined' ? SUPABASE_URL : '');
+          const key = localStorage.getItem('supabase_anon_key') || localStorage.getItem('absensi_supa_key') || (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.anonKey) || (typeof SUPABASE_ANON_KEY !== 'undefined' ? SUPABASE_ANON_KEY : '');
+
+          if (url && key && window.supabase && typeof window.supabase.createClient === 'function') {
+            const client = window.supabase.createClient(url, key);
+            window.supabaseClient = client;
+            window.supa = client;
+            return client;
+          }
+        } catch (e) {}
+        return null;
+      };
+
+      // Muat & sinkronkan URL + API Key Supabase ke form Admin
+      function initAdminSupabaseForm() {
+        const urlInput = document.getElementById('adminSupaUrl');
+        const keyInput = document.getElementById('adminSupaKey');
+        const badge = document.getElementById('badgeSupaConnStatus');
+        const form = document.getElementById('formAdminSupaConfig');
+        if (!urlInput || !keyInput || !form) return;
+
+        const savedUrl = localStorage.getItem('supabase_url') || localStorage.getItem('absensi_supa_url') || (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.url) || (typeof SUPABASE_URL !== 'undefined' ? SUPABASE_URL : '');
+        const savedKey = localStorage.getItem('supabase_anon_key') || localStorage.getItem('absensi_supa_key') || (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.anonKey) || (typeof SUPABASE_ANON_KEY !== 'undefined' ? SUPABASE_ANON_KEY : '');
+
+        if (savedUrl) urlInput.value = savedUrl;
+        if (savedKey) keyInput.value = savedKey;
+        if (badge) {
+          badge.textContent = (savedUrl && savedKey) ? 'Aktif & Tersimpan' : 'Belum Diatur';
+          badge.className = (savedUrl && savedKey) ? 'badge badge-success' : 'badge badge-warning';
+        }
+
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const url = urlInput.value.trim();
+          const key = keyInput.value.trim();
+          if (!url || !key) return;
+
+          // Simpan di seluruh kunci localStorage agar otomatis terbaca di portal & seluruh dashboard pengguna
+          localStorage.setItem('supabase_url', url);
+          localStorage.setItem('supabase_anon_key', key);
+          localStorage.setItem('absensi_supa_url', url);
+          localStorage.setItem('absensi_supa_key', key);
+          window.SUPABASE_CONFIG = { url, anonKey: key };
+
+          if (window.supabase && typeof window.supabase.createClient === 'function') {
+            const newClient = window.supabase.createClient(url, key);
+            window.supabaseClient = newClient;
+            window.supa = newClient;
+          }
+
+          if (badge) {
+            badge.textContent = 'Aktif & Tersimpan';
+            badge.className = 'badge badge-success';
+          }
+          if (typeof showToast === 'function') {
+            showToast('Link Supabase & API Key berhasil disimpan otomatis untuk seluruh portal!', 'success');
+          }
+          await renderEnhancedGuruAndKelas();
+        });
+      }
+
       // 1. Inisialisasi Latar 3D Three.js
       function start3DCanvas() {
         try {
@@ -1473,7 +1562,7 @@
           if (typeof showToast === 'function') showToast('Mengunggah logo portal...', 'info');
           const { blob, dataUrl } = await compressImg(file, 400);
           let finalUrl = dataUrl;
-          const client = window.supabaseClient || window.supa || (typeof db !== 'undefined' ? db : null);
+          const client = getActiveSupabaseClient();
           if (client) {
             const fname = `logo-portal-${Date.now()}.png`;
             const { error } = await client.storage.from('foto-siswa').upload(fname, blob, { upsert: true });
@@ -1507,7 +1596,7 @@
       async function saveGuruFoto(guruId, file) {
         const { blob, dataUrl } = await compressImg(file, 420);
         let finalUrl = dataUrl;
-        const client = window.supabaseClient || window.supa || (typeof db !== 'undefined' ? db : null);
+        const client = getActiveSupabaseClient();
         if (client) {
           const fname = `guru-foto-${guruId}-${Date.now()}.png`;
           const { error } = await client.storage.from('foto-siswa').upload(fname, blob, { upsert: true });
@@ -1586,80 +1675,84 @@
 
       // CRUD Data Kelas (Tambah, Edit Nama Kelas, Hapus)
       window.renderEnhancedGuruAndKelas = async function() {
-        const client = window.supabaseClient || window.supa || (typeof db !== 'undefined' ? db : null);
+        const client = getActiveSupabaseClient();
         if (!client) return;
 
-        const [resKelas, resJadwal, resSiswa, resGuru] = await Promise.all([
-          client.from('kelas_jadwal').select('*').order('kelas', { ascending: true }),
-          client.from('jadwal').select('*').order('id', { ascending: true }),
-          client.from('siswa').select('id, kelas'),
-          client.from('guru').select('*').order('nama', { ascending: true })
-        ]);
+        try {
+          const [resKelas, resJadwal, resSiswa, resGuru] = await Promise.all([
+            client.from('kelas_jadwal').select('*').order('kelas', { ascending: true }),
+            client.from('jadwal').select('*').order('id', { ascending: true }),
+            client.from('siswa').select('id, kelas'),
+            client.from('guru').select('*').order('nama', { ascending: true })
+          ]);
 
-        const kelasList = resKelas.data || [];
-        const jadwalList = resJadwal.data || [];
-        const siswaList = resSiswa.data || [];
-        const guruList = resGuru.data || [];
+          const kelasList = resKelas.data || [];
+          const jadwalList = resJadwal.data || [];
+          const siswaList = resSiswa.data || [];
+          const guruList = resGuru.data || [];
 
-        const tabCountKls = document.getElementById('tabCountKelas');
-        const cntAdminKls = document.getElementById('countAdminKelas');
-        if (tabCountKls) tabCountKls.textContent = kelasList.length;
-        if (cntAdminKls) cntAdminKls.textContent = kelasList.length;
+          const tabCountKls = document.getElementById('tabCountKelas');
+          const cntAdminKls = document.getElementById('countAdminKelas');
+          if (tabCountKls) tabCountKls.textContent = kelasList.length;
+          if (cntAdminKls) cntAdminKls.textContent = kelasList.length;
 
-        const dl = document.getElementById('datalistKelas');
-        if (dl) dl.innerHTML = kelasList.map(k => `<option value="${k.kelas}">`).join('');
+          const dl = document.getElementById('datalistKelas');
+          if (dl) dl.innerHTML = kelasList.map(k => `<option value="${k.kelas}">`).join('');
 
-        const tbodyKls = document.getElementById('tbodyAdminKelas');
-        if (tbodyKls) {
-          tbodyKls.innerHTML = kelasList.map(k => {
-            const jad = jadwalList.find(j => j.id === k.jadwal_id);
-            const jml = siswaList.filter(s => s.kelas === k.kelas).length;
-            return `
-              <tr>
-                <td><strong>${k.kelas}</strong></td>
-                <td>${jad ? jad.nama_jadwal : 'Reguler'}</td>
-                <td>${k.wali_kelas || '-'}</td>
-                <td><span class="badge badge-info">${jml} Siswa</span></td>
-                <td style="display:flex; gap:6px; flex-wrap:wrap;">
-                  <button type="button" class="btn btn-outline btn-sm" onclick="openModalKelas(${k.id})">✏️ Edit</button>
-                  <button type="button" class="btn btn-danger btn-sm" onclick="hapusKelasAdmin(${k.id}, '${k.kelas.replace(/'/g, "\\'")}')">🗑️ Hapus</button>
-                </td>
-              </tr>
-            `;
-          }).join('') || '<tr><td colspan="5" style="text-align:center; padding:20px; color:var(--text-muted);">Belum ada data kelas.</td></tr>';
-        }
+          const tbodyKls = document.getElementById('tbodyAdminKelas');
+          if (tbodyKls) {
+            tbodyKls.innerHTML = kelasList.map(k => {
+              const jad = jadwalList.find(j => j.id === k.jadwal_id);
+              const jml = siswaList.filter(s => s.kelas === k.kelas).length;
+              return `
+                <tr>
+                  <td><strong>${k.kelas}</strong></td>
+                  <td>${jad ? jad.nama_jadwal : 'Reguler'}</td>
+                  <td>${k.wali_kelas || '-'}</td>
+                  <td><span class="badge badge-info">${jml} Siswa</span></td>
+                  <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openModalKelas(${k.id})">✏️ Edit</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="hapusKelasAdmin(${k.id}, '${k.kelas.replace(/'/g, "\\'")}')">🗑️ Hapus</button>
+                  </td>
+                </tr>
+              `;
+            }).join('') || '<tr><td colspan="5" style="text-align:center; padding:20px; color:var(--text-muted);">Belum ada data kelas.</td></tr>';
+          }
 
-        // Perbarui tampilan tabel guru dengan foto profil
-        const tbodyGuru = document.getElementById('tbodyAdminGuru');
-        if (tbodyGuru && guruList.length) {
-          tbodyGuru.innerHTML = guruList.map(g => {
-            const foto = getGuruFotoUrl(g);
-            const jad = jadwalList.find(j => j.id === g.jadwal_id);
-            return `
-              <tr>
-                <td>
-                  <div class="guru-avatar-thumb">
-                    ${foto ? `<img src="${foto}" alt="${g.nama}" style="width:100%; height:100%; object-fit:cover;">` : (g.nama || 'G').charAt(0).toUpperCase()}
-                  </div>
-                </td>
-                <td><code>${g.nip}</code></td>
-                <td><strong>${g.nama}</strong></td>
-                <td>${g.jabatan || 'Guru'}</td>
-                <td><span class="badge badge-info">${jad ? jad.nama_jadwal : 'Default Guru'}</span></td>
-                <td style="display:flex; gap:6px; flex-wrap:wrap;">
-                  <button type="button" class="btn btn-outline btn-sm" onclick="triggerUploadFotoGuruRow(${g.id})">📷 Foto</button>
-                  <button type="button" class="btn btn-outline btn-sm" onclick="openModalGuru(${g.id})">✏️ Edit</button>
-                  <button type="button" class="btn btn-danger btn-sm" onclick="hapusGuru(${g.id})">🗑️</button>
-                </td>
-              </tr>
-            `;
-          }).join('');
-        }
+          const tbodyGuru = document.getElementById('tbodyAdminGuru');
+          if (tbodyGuru && guruList.length) {
+            tbodyGuru.innerHTML = guruList.map(g => {
+              const foto = getGuruFotoUrl(g);
+              const jad = jadwalList.find(j => j.id === g.jadwal_id);
+              return `
+                <tr>
+                  <td>
+                    <div class="guru-avatar-thumb">
+                      ${foto ? `<img src="${foto}" alt="${g.nama}" style="width:100%; height:100%; object-fit:cover;">` : (g.nama || 'G').charAt(0).toUpperCase()}
+                    </div>
+                  </td>
+                  <td><code>${g.nip}</code></td>
+                  <td><strong>${g.nama}</strong></td>
+                  <td>${g.jabatan || 'Guru'}</td>
+                  <td><span class="badge badge-info">${jad ? jad.nama_jadwal : 'Default Guru'}</span></td>
+                  <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="triggerUploadFotoGuruRow(${g.id})">📷 Foto</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openModalGuru(${g.id})">✏️ Edit</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="hapusGuru(${g.id})">🗑️</button>
+                  </td>
+                </tr>
+              `;
+            }).join('');
+          }
+        } catch (e) {}
       };
 
       window.openModalKelas = async function(kelasId = null) {
-        const client = window.supabaseClient || window.supa || (typeof db !== 'undefined' ? db : null);
-        if (!client) return;
+        const client = getActiveSupabaseClient();
+        if (!client) {
+          if (typeof showToast === 'function') showToast('Silakan simpan Link Supabase & API Key terlebih dahulu.', 'warning');
+          return;
+        }
         const { data: jadwalList } = await client.from('jadwal').select('*').order('id', { ascending: true });
         const selJad = document.getElementById('inKelasJadwal');
         selJad.innerHTML = (jadwalList || []).map(j => `<option value="${j.id}">${j.nama_jadwal}</option>`).join('');
@@ -1687,7 +1780,7 @@
 
       document.getElementById('formModalKelas').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const client = window.supabaseClient || window.supa || (typeof db !== 'undefined' ? db : null);
+        const client = getActiveSupabaseClient();
         if (!client) return;
 
         const id = document.getElementById('kelasEditId').value;
@@ -1729,7 +1822,7 @@
       window.hapusKelasAdmin = async function(id, namaKelas) {
         const ok = await askConfirm(`Hapus Kelas ${namaKelas}?`, 'Data kelas akan dihapus dari daftar kelas.');
         if (!ok) return;
-        const client = window.supabaseClient || window.supa || (typeof db !== 'undefined' ? db : null);
+        const client = getActiveSupabaseClient();
         if (!client) return;
         const { error } = await client.from('kelas_jadwal').delete().eq('id', id);
         if (error) {
@@ -1751,7 +1844,7 @@
           if (!fotoFile) return;
 
           setTimeout(async () => {
-            const client = window.supabaseClient || window.supa || (typeof db !== 'undefined' ? db : null);
+            const client = getActiveSupabaseClient();
             if (!client) return;
             let gid = editIdVal ? Number(editIdVal) : null;
             if (!gid && nipVal) {
@@ -1766,21 +1859,29 @@
         });
       }
 
-      // Login Siswa langsung dari Form Login Tunggal jika Password dikosongkan / cocok NISN
+      // Login Portal Tunggal (Admin, Piket, Guru, & Siswa)
       const formLoginEl = document.getElementById('formLogin');
       if (formLoginEl) {
         formLoginEl.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+
           const userVal = document.getElementById('loginUsername').value.trim();
           const passVal = document.getElementById('loginPassword').value.trim();
           const alertEl = document.getElementById('loginAlert');
           const btnSubmit = document.getElementById('btnLoginSubmit');
-          const client = window.supabaseClient || window.supa || (typeof db !== 'undefined' ? db : null);
+          const client = getActiveSupabaseClient();
 
           if (!userVal) return;
+          if (alertEl) alertEl.classList.add('hidden');
+          if (btnSubmit) {
+            btnSubmit.disabled = true;
+            btnSubmit.textContent = 'Memproses masuk...';
+          }
 
-          // Cek apakah input adalah NISN/Token Siswa (saat password kosong atau sama dengan NISN)
-          if (!passVal || passVal === userVal) {
-            if (client) {
+          try {
+            // 1. Cek login Siswa (jika password dikosongkan atau sama dengan NISN)
+            if ((!passVal || passVal === userVal) && client) {
               const { data: siswaRow } = await client
                 .from('siswa')
                 .select('*')
@@ -1789,8 +1890,6 @@
                 .maybeSingle();
 
               if (siswaRow) {
-                e.preventDefault();
-                e.stopImmediatePropagation();
                 const siswaSession = {
                   id: siswaRow.id,
                   username: siswaRow.nisn,
@@ -1799,25 +1898,14 @@
                   siswa_data: siswaRow
                 };
                 localStorage.setItem('absensi_user', JSON.stringify(siswaSession));
+                localStorage.setItem('user_session', JSON.stringify(siswaSession));
                 activateSiswaPortalView(siswaSession);
                 return;
               }
             }
-          }
 
-          // Jika Supabase belum terhubung atau gagal merespons, tangani login Admin/Piket/Guru agar tetap bisa masuk dashboard
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          if (alertEl) alertEl.classList.add('hidden');
-          if (btnSubmit) {
-            btnSubmit.disabled = true;
-            btnSubmit.textContent = 'Memproses masuk...';
-          }
-
-          try {
+            // 2. Coba autentikasi RPC Supabase (Admin, Piket, Guru)
             let loggedUser = null;
-
-            // 1. Coba autentikasi melalui RPC Supabase jika client tersedia
             if (client && typeof client.rpc === 'function') {
               try {
                 const { data: rpcRes, error: rpcErr } = await client.rpc('rpc_login', {
@@ -1827,7 +1915,6 @@
                 if (!rpcErr && rpcRes && rpcRes.status === 'success' && rpcRes.user) {
                   loggedUser = rpcRes.user;
                 } else if (!rpcErr && rpcRes && rpcRes.status === 'error') {
-                  // Cek fallback akun bawaan jika database belum di-seed
                   if (!(userVal === 'admin' && passVal === 'admin123') && !(userVal === 'piket' && passVal === 'piket123')) {
                     throw new Error(rpcRes.message || 'Username atau password salah.');
                   }
@@ -1837,7 +1924,7 @@
               }
             }
 
-            // 2. Fallback autentikasi lokal untuk akun bawaan (admin / piket) jika server belum terkonfigurasi
+            // 3. Jalur cadangan Admin & Piket agar selalu bisa masuk ke Dashboard
             if (!loggedUser) {
               const savedAdminPass = localStorage.getItem('absensi_admin_pass') || 'admin123';
               if (userVal === 'admin' && passVal === savedAdminPass) {
@@ -1845,15 +1932,13 @@
               } else if (userVal === 'piket' && passVal === 'piket123') {
                 loggedUser = { id: 2, username: 'piket', nama_lengkap: 'Petugas Piket Gerbang', role: 'piket', guru_id: null };
               } else {
-                throw new Error('Username atau password salah. Pastikan config.js Supabase sudah terisi atau gunakan akun admin / admin123.');
+                throw new Error('Username atau password salah.');
               }
             }
 
-            // Simpan sesi ke semua kunci yang dibaca oleh app.js
             localStorage.setItem('absensi_user', JSON.stringify(loggedUser));
             localStorage.setItem('user_session', JSON.stringify(loggedUser));
 
-            // Masuk ke Dashboard dengan animasi transisi
             const loginScreen = document.getElementById('screen-login');
             loginScreen.classList.add('anim-screen-out');
             setTimeout(() => {
@@ -1864,7 +1949,6 @@
               appShell.classList.remove('hidden');
               appShell.classList.add('anim-screen-in');
 
-              // Panggil inisialisasi app.js jika tersedia, atau aktifkan dashboard langsung
               if (typeof initAppAfterLogin === 'function') {
                 initAppAfterLogin(loggedUser);
               } else if (typeof bootApp === 'function') {
@@ -1875,6 +1959,9 @@
 
               if (loggedUser.role === 'admin' || loggedUser.role === 'piket') {
                 document.getElementById('btnDashUploadLogo')?.classList.remove('hidden');
+              }
+              if (loggedUser.role === 'guru' && loggedUser.guru_id) {
+                renderGuruProfilCard(loggedUser);
               }
               if (typeof showToast === 'function') {
                 showToast(`Selamat datang, ${loggedUser.nama_lengkap}!`, 'success');
@@ -1894,13 +1981,35 @@
         }, true);
       }
 
+      function renderGuruProfilCard(sess) {
+        const cardGuru = document.getElementById('cardProfilGuruDashboard');
+        if (!cardGuru) return;
+        cardGuru.classList.remove('hidden');
+        document.getElementById('guruDashProfilNama').textContent = sess.nama_lengkap || sess.nama || 'Guru';
+        document.getElementById('guruDashProfilInfo').textContent = `NIP: ${sess.username || '-'}`;
+        document.getElementById('guruDashProfilInit').textContent = (sess.nama_lengkap || 'G').charAt(0).toUpperCase();
+        const foto = getGuruFotoUrl({ id: sess.guru_id });
+        if (foto) {
+          const img = document.getElementById('guruDashProfilImg');
+          img.src = foto;
+          img.classList.remove('hidden');
+          document.getElementById('guruDashProfilInit').classList.add('hidden');
+          const sideImg = document.getElementById('sideAvatarImg');
+          const sideTxt = document.getElementById('sideAvatarText');
+          if (sideImg && sideTxt) {
+            sideImg.src = foto;
+            sideImg.classList.remove('hidden');
+            sideTxt.classList.add('hidden');
+          }
+        }
+      }
+
       function activateAdminOrStaffFallback(user) {
         document.getElementById('sideUserName').textContent = user.nama_lengkap || user.username;
         document.getElementById('sideUserRole').textContent = (user.role || 'ADMIN').toUpperCase();
         document.getElementById('sideAvatarText').textContent = (user.nama_lengkap || 'A').charAt(0).toUpperCase();
         document.getElementById('dashWelcome').textContent = `Selamat Datang, ${user.nama_lengkap}`;
 
-        // Render menu sidebar asli jika belum ter-render oleh app.js
         const nav = document.getElementById('sidebarNav');
         if (nav && !nav.innerHTML.trim()) {
           const menus = [
@@ -1937,9 +2046,6 @@
           };
         }
         window.navigate('dashboard');
-      }
-          }
-        }, true);
       }
 
       function activateSiswaPortalView(sess) {
@@ -1984,10 +2090,11 @@
 
       // Hook saat Halaman Selesai Dimuat
       window.addEventListener('DOMContentLoaded', () => {
+        getActiveSupabaseClient();
         start3DCanvas();
         syncPortalLogoUI();
+        initAdminSupabaseForm();
 
-        // Pastikan tampilan setup tidak pernah muncul, langsung tampilkan portal login jika belum login
         const setupEl = document.getElementById('screen-setup');
         if (setupEl) setupEl.remove();
 
@@ -2002,6 +2109,11 @@
           } else {
             try {
               const sess = JSON.parse(sessRaw);
+              const appShell = document.getElementById('appShell');
+              if (appShell && appShell.classList.contains('hidden')) {
+                appShell.classList.remove('hidden');
+                activateAdminOrStaffFallback(sess);
+              }
               if (sess.role === 'siswa') {
                 activateSiswaPortalView(sess);
                 return;
@@ -2010,32 +2122,12 @@
                 document.getElementById('btnDashUploadLogo')?.classList.remove('hidden');
               }
               if (sess.role === 'guru' && sess.guru_id) {
-                const cardGuru = document.getElementById('cardProfilGuruDashboard');
-                if (cardGuru) {
-                  cardGuru.classList.remove('hidden');
-                  document.getElementById('guruDashProfilNama').textContent = sess.nama_lengkap || sess.nama || 'Guru';
-                  document.getElementById('guruDashProfilInfo').textContent = `NIP: ${sess.username || '-'}`;
-                  document.getElementById('guruDashProfilInit').textContent = (sess.nama_lengkap || 'G').charAt(0).toUpperCase();
-                  const foto = getGuruFotoUrl({ id: sess.guru_id });
-                  if (foto) {
-                    const img = document.getElementById('guruDashProfilImg');
-                    img.src = foto;
-                    img.classList.remove('hidden');
-                    document.getElementById('guruDashProfilInit').classList.add('hidden');
-                    const sideImg = document.getElementById('sideAvatarImg');
-                    const sideTxt = document.getElementById('sideAvatarText');
-                    if (sideImg && sideTxt) {
-                      sideImg.src = foto;
-                      sideImg.classList.remove('hidden');
-                      sideTxt.classList.add('hidden');
-                    }
-                  }
-                }
+                renderGuruProfilCard(sess);
               }
               await renderEnhancedGuruAndKelas();
             } catch (e) {}
           }
-        }, 350);
+        }, 300);
       });
 
       // Tambahkan animasi transisi saat berpindah menu
